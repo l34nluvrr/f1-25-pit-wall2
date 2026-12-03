@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GT7 Pit Wall</title>
+<style>
+:root { --floor:#171d26; --well:#10151c; --line:#2a3442; --text:#e8edf3; --dim:#8795a8;
+  --green:#35d07f; --amber:#ffb224; --red:#ff5a4f; --blue:#5aa9ff; --purple:#b77cff;
+  --font:"Bahnschrift","Roboto Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin:0; background:var(--floor); color:var(--text); font-family:var(--font); font-size:16px; line-height:1.35; font-variant-numeric:tabular-nums; }
+header { display:flex; align-items:center; gap:14px; padding:16px 28px; border-bottom:1px solid var(--line); }
+header h1 { margin:0; font-size:26px; letter-spacing:.02em; }
+.sp { flex:1; }
+.link { color:var(--dim); display:flex; align-items:center; gap:8px; }
+.link i { width:10px; height:10px; border-radius:50%; background:var(--red); display:inline-block; }
+.link.on i { background:var(--green); }
+main { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; }
+section { padding:22px 28px; border-left:1px solid var(--line); min-width:0; }
+section:first-child { border-left:0; }
+h2 { margin:0 0 12px; font-size:15px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+.speed { font-size:84px; line-height:1; font-weight:600; } .speed small { font-size:22px; color:var(--dim); margin-left:6px; }
+.row { display:flex; gap:18px; flex-wrap:wrap; margin-top:14px; }
+.stat b { display:block; font-size:30px; } .stat span { color:var(--dim); font-size:14px; letter-spacing:.06em; text-transform:uppercase; }
+.bar { height:10px; background:var(--well); border-radius:5px; overflow:hidden; margin-top:8px; }
+.bar i { display:block; height:100%; width:0; background:var(--green); transition:width .15s; }
+.bar.brake i { background:var(--red); }
+.tyres { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:260px; }
+.tyre { background:var(--well); border:2px solid var(--line); border-radius:8px; padding:14px 6px; text-align:center; font-size:28px; font-weight:600; }
+.tyre small { display:block; font-size:13px; color:var(--dim); font-weight:400; }
+.tyre.cold { border-color:var(--blue); } .tyre.ok { border-color:var(--green); } .tyre.warm { border-color:var(--amber); } .tyre.hot { border-color:var(--red); }
+.fuel { margin-top:22px; }
+ul { list-style:none; margin:0; padding:0; }
+.laps li { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); }
+.laps li.best b { color:var(--purple); }
+.feed li { padding:10px 12px; margin-bottom:8px; background:var(--well); border-left:3px solid var(--blue); border-radius:4px; }
+.feed li.best { border-color:var(--purple); } .feed li.fuel { border-color:var(--amber); } .feed li.tyres, .feed li.pace { border-color:var(--red); }
+.dim { color:var(--dim); }
+@media (max-width:900px) { main { grid-template-columns:1fr; } section { border-left:0; border-top:1px solid var(--line); } .speed { font-size:64px; } }
+</style>
+</head>
+<body>
+<header><h1>GT7 Pit Wall</h1><div class="sp"></div>
+  <div class="link" id="link"><i></i><span id="linktxt">Waiting for the PlayStation</span></div></header>
+<main>
+  <section aria-label="Your car">
+    <h2>Your car</h2>
+    <div class="speed"><span id="spd">0</span><small>km/h</small></div>
+    <div class="row"><div class="stat"><b id="gear">N</b><span>Gear</span></div>
+      <div class="stat"><b id="rpm">0</b><span>RPM</span></div>
+      <div class="stat"><b id="lap">-</b><span>Lap</span></div></div>
+    <div class="bar" aria-label="Throttle"><i id="thr"></i></div>
+    <div class="bar brake" aria-label="Brake"><i id="brk"></i></div>
+    <div class="row"><div class="stat"><b id="last">-:--.---</b><span>Last lap</span></div>
+      <div class="stat"><b id="best">-:--.---</b><span>Best lap</span></div></div>
+    <div class="fuel"><h2>Fuel</h2>
+      <div class="row" style="margin-top:0"><div class="stat"><b id="fuel">-</b><span>Litres</span></div>
+        <div class="stat"><b id="fpl">-</b><span>Per lap</span></div>
+        <div class="stat"><b id="fll">-</b><span>Laps left</span></div></div></div>
+  </section>
+  <section aria-label="Tyres and laps">
+    <h2>Tyre temperature, °C</h2>
+    <div class="tyres"><div class="tyre" id="t0"><small>Front left</small>-</div><div class="tyre" id="t1"><small>Front right</small>-</div>
+      <div class="tyre" id="t2"><small>Rear left</small>-</div><div class="tyre" id="t3"><small>Rear right</small>-</div></div>
+    <h2 style="margin-top:26px">Laps</h2>
+    <ul class="laps" id="laps"><li class="dim">No laps yet</li></ul>
+  </section>
+  <section aria-label="Engineer">
+    <h2>Engineer</h2>
+    <ul class="feed" id="feed" aria-live="polite"><li class="dim">Radio check will appear here once you start a lap.</li></ul>
+    <p class="dim">GT7 only reports your own car, so there is no gap ladder or race order. The engineer covers laps, fuel, tyres and pace.</p>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtLap = (ms) => { if (!ms || ms <= 0) return "-:--.---"; const m = Math.floor(ms / 60000);
+  return m + ":" + ((ms % 60000) / 1000).toFixed(3).padStart(6, "0"); };
+function tyreClass(t) { return t <= 0 ? "" : t < 60 ? "cold" : t < 95 ? "ok" : t < 105 ? "warm" : "hot"; }
+let seen = "";
+async function tick() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    const s = await r.json();
+    $("#link").classList.toggle("on", s.connected);
+    $("#linktxt").textContent = s.connected ? (s.paused ? "Paused" : "Connected") : "Waiting for the PlayStation";
+    $("#spd").textContent = s.speed_kph; $("#rpm").textContent = s.rpm;
+    $("#gear").textContent = s.gear === 0 ? "N" : s.gear;
+    $("#thr").style.width = Math.round(s.throttle * 100) + "%"; $("#brk").style.width = Math.round(s.brake * 100) + "%";
+    $("#lap").textContent = s.lap > 0 ? (s.total_laps > 0 ? s.lap + " / " + s.total_laps : s.lap) : "-";
+    $("#last").textContent = fmtLap(s.last_ms); $("#best").textContent = fmtLap(s.best_ms);
+    $("#fuel").textContent = s.fuel_capacity > 0 ? s.fuel.toFixed(1) : "-";
+    $("#fpl").textContent = s.fuel_per_lap ? s.fuel_per_lap.toFixed(1) : "-";
+    $("#fll").textContent = s.fuel_laps_left != null ? s.fuel_laps_left.toFixed(1) : "-";
+    s.tyres.forEach((t, i) => { const el = $("#t" + i); el.className = "tyre " + tyreClass(t);
+      el.lastChild.textContent = t > 0 ? t : "-"; });
+    $("#laps").innerHTML = s.laps.length ? s.laps.slice().reverse().map((l) =>
+      '<li class="' + (l.ms === s.best_ms ? "best" : "") + '"><span>Lap ' + l.lap + '</span><b>' + fmtLap(l.ms) + '</b></li>').join("")
+      : '<li class="dim">No laps yet</li>';
+    const sig = JSON.stringify(s.messages);
+    if (sig !== seen && s.messages.length) { seen = sig;
+      $("#feed").innerHTML = s.messages.slice().reverse().map((m) => '<li class="' + esc(m.kind) + '">' + esc(m.text) + "</li>").join(""); }
+  } catch (e) { $("#link").classList.remove("on"); $("#linktxt").textContent = "Page lost contact with the program"; }
+  setTimeout(tick, 250);
+}
+tick();
+</script>
+</body>
+</html>

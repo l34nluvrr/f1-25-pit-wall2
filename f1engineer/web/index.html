@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 25 Pit Wall</title>
+<style>
+:root {
+  --floor: #171d26;       /* pit-lane concrete at night */
+  --well: #10151c;        /* recessed area behind the ladder */
+  --line: #2a3442;
+  --text: #e8edf3;
+  --dim: #8795a8;
+  --green: #35d07f;       /* good, DRS */
+  --amber: #ffb224;       /* closing, warning */
+  --red: #ff5a4f;
+  --purple: #b77cff;      /* personal best */
+  --blue: #5aa9ff;        /* you */
+  --soft: #ff4b4b; --medium: #ffd33d; --hard: #f2f2f2; --inter: #3ddc84; --wet: #4da3ff;
+  --font: "Bahnschrift", "Roboto Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--floor); color: var(--text);
+  font-family: var(--font); font-variation-settings: "wdth" 85; font-size: 16px; line-height: 1.35;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; font-variation-settings: inherit; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.dim { color: var(--dim); }
+
+/* ---- top strip ---- */
+.topbar { display: flex; align-items: baseline; gap: 20px; padding: 16px 28px 14px;
+  border-bottom: 1px solid var(--line); position: relative; flex-wrap: wrap; }
+.topbar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: transparent; transition: background .4s; }
+body[data-flag="red"] .topbar::before { background: var(--red); }
+body[data-flag="sc"] .topbar::before, body[data-flag="vsc"] .topbar::before,
+body[data-flag="yellow"] .topbar::before { background: var(--amber); }
+body[data-flag="green"] .topbar::before { background: var(--green); opacity: .55; }
+.track { font-size: 30px; font-weight: 700; letter-spacing: .01em; font-variation-settings: "wdth" 75; }
+.sess { color: var(--dim); }
+.sess b { color: var(--text); font-weight: 600; }
+.spacer { flex: 1; }
+.flag { padding: 3px 12px; border-radius: 4px; font-weight: 600; border: 1px solid var(--line); }
+body[data-flag="green"] .flag { color: var(--green); border-color: #245a40; }
+body[data-flag="yellow"] .flag, body[data-flag="sc"] .flag, body[data-flag="vsc"] .flag,
+body[data-flag="formation"] .flag { color: var(--amber); border-color: #6b4d10; }
+body[data-flag="red"] .flag { color: #fff; background: var(--red); border-color: var(--red); }
+body[data-flag="chequered"] .flag { color: var(--text); }
+.link { font-size: 14px; color: var(--dim); }
+.acct { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.acct[hidden] { display: none; }
+.acct a { color: var(--blue); }
+.acct button { background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 3px 10px; cursor: pointer; color: var(--text); }
+.acct button[aria-pressed="true"] { border-color: var(--green); color: var(--green); }
+.hosted-only { display: none; } body.hosted .hosted-only { display: block; } body.hosted .local-only { display: none; }
+.link i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red);
+  margin-right: 6px; }
+body.live .link i { background: var(--green); }
+
+/* ---- layout ---- */
+main { display: grid; grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1.1fr) minmax(320px, 1fr);
+  gap: 0; min-height: calc(100vh - 66px); }
+section { padding: 22px 28px 28px; min-width: 0; }
+section + section { border-left: 1px solid var(--line); }
+h2 { margin: 0 0 14px; font-size: 15px; font-weight: 500; color: var(--dim); }
+
+/* ---- gap ladder (the hero) ---- */
+.ladder-wrap { background: var(--well); border-radius: 6px; padding: 10px 0; overflow: hidden; cursor: pointer;
+  border: 1px solid transparent; transition: border-color .15s; }
+.ladder-wrap:hover { border-color: var(--line); }
+.sechead { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 14px; }
+.sechead h2 { margin: 0; }
+.linkbtn { background: transparent; border: 1px solid var(--line); border-radius: 5px; padding: 3px 10px;
+  color: var(--blue); cursor: pointer; font-size: 14px; }
+.linkbtn:hover { border-color: var(--blue); }
+/* ---- full field table ---- */
+body.fv-open { overflow: hidden; }
+.fv { position: fixed; inset: 0; background: rgba(8, 11, 16, .78); display: flex; align-items: center;
+  justify-content: center; padding: 20px; z-index: 50; }
+.fv[hidden] { display: none; }
+.fv-panel { background: var(--floor); border: 1px solid var(--line); border-radius: 8px; width: min(900px, 100%);
+  max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+.fv-head { display: flex; align-items: baseline; gap: 14px; padding: 14px 18px 10px; border-bottom: 1px solid var(--line); }
+.fv-head h2 { margin: 0; font-size: 20px; color: var(--text); font-weight: 600; }
+.fv-head button { margin-left: auto; background: transparent; border: 1px solid var(--line); border-radius: 5px;
+  padding: 4px 14px; cursor: pointer; }
+.fv-scroll { overflow: auto; padding: 0 6px; }
+.fv-table { width: 100%; border-collapse: collapse; font-size: 17px; }
+.fv-table th { position: sticky; top: 0; background: var(--floor); color: var(--dim); font-weight: 500; font-size: 13px;
+  text-align: left; padding: 10px 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.fv-table td { padding: 7px 10px; border-bottom: 1px solid #1f2733; white-space: nowrap; }
+.fv-table .num { text-align: right; }
+.fv-table .c-pos { width: 40px; text-align: right; }
+.fv-table td.c-pos { color: var(--dim); font-weight: 600; }
+.fv-table td.c-name { font-weight: 600; box-shadow: inset 3px 0 0 var(--tc, #556); }
+.fv-table tr.me td { background: #16263a; }
+.fv-table tr.me td.c-name { color: var(--blue); }
+.fv-table tr.out td { color: var(--dim); }
+.fv-table .tag { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 3px; margin-left: 6px;
+  background: var(--line); color: var(--text); }
+.fv-table .tag.pen { background: #5a1f1b; color: #ffd9d5; }
+.fv-table .tyre { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font-size: 14px; }
+.fv-table .tyre i { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--hard); display: inline-block; }
+.fv-table .tyre i.Soft { border-color: var(--soft); } .fv-table .tyre i.Medium { border-color: var(--medium); }
+.fv-table .tyre i.Hard { border-color: var(--hard); } .fv-table .tyre i.Inter { border-color: var(--inter); }
+.fv-table .tyre i.Wet { border-color: var(--wet); }
+.fv-table td.close { color: var(--amber); }
+.fv-table td.lapped { color: var(--dim); }
+.fv-foot { padding: 8px 18px 12px; font-size: 14px; min-height: 1.4em; }
+@media (max-width: 640px) { .fv { padding: 0; } .fv-panel { max-height: 100vh; height: 100%; border-radius: 0; }
+  .c-last, .c-pits, .c-tyre { display: none; } .fv-table { font-size: 16px; } .fv-table th, .fv-table td { padding: 7px 6px; } }
+.ladder { position: relative; margin: 0 14px; }
+.axis { position: absolute; left: 52px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.car { position: absolute; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 10px;
+  transition: transform .8s cubic-bezier(.2,.8,.2,1), opacity .4s; will-change: transform; }
+.car .pos { width: 36px; text-align: right; color: var(--dim); font-weight: 600; font-size: 18px; }
+.car .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--floor); border: 2px solid var(--dim);
+  margin-left: -2px; flex: none; position: relative; z-index: 1; }
+.car .stripe { width: 4px; height: 24px; border-radius: 2px; flex: none; }
+.car .nm { flex: 1; min-width: 0; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.car .tyre { display: inline-flex; align-items: center; gap: 5px; color: var(--dim); font-size: 14px; width: 54px; }
+.car .tyre i { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--hard); }
+.car .tyre i.Soft { border-color: var(--soft); } .car .tyre i.Medium { border-color: var(--medium); }
+.car .tyre i.Hard { border-color: var(--hard); } .car .tyre i.Inter { border-color: var(--inter); }
+.car .tyre i.Wet { border-color: var(--wet); }
+.car .gap { width: 76px; text-align: right; font-size: 20px; font-weight: 600; }
+.car .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 3px; background: var(--green);
+  color: #07200f; }
+.car.pit { opacity: .55; }
+.car.me { height: 50px; }
+.car.me .dot { background: var(--blue); border-color: var(--blue); width: 18px; height: 18px; margin-left: -4px; }
+.car.me .nm { font-size: 24px; }
+.car.me .row-bg { position: absolute; inset: 0 -6px 0 6px; border: 1.5px solid var(--blue); border-radius: 6px;
+  background: rgba(90,169,255,.08); pointer-events: none; }
+.car.me .pos { color: var(--text); font-size: 24px; }
+.car .gap.close { color: var(--amber); }
+.car .gap.drs { color: var(--green); }
+.ladder-note { color: var(--dim); font-size: 14px; margin: 12px 4px 0; }
+.spark { margin: 18px 4px 0; }
+.spark svg { width: 100%; height: 54px; display: block; }
+.spark .cap { color: var(--dim); font-size: 14px; display: flex; justify-content: space-between; }
+
+/* ---- track map ---- */
+.map { margin-top: 18px; background: var(--well); border-radius: 6px; padding: 10px 12px 12px; }
+.map-head { display: flex; align-items: center; gap: 10px; margin: 0 2px 6px; color: var(--dim); font-size: 15px; }
+.map-head .what { font-weight: 500; }
+.map-head .stat { font-size: 14px; flex: 1; }
+.map-head button { background: transparent; border: 1px solid var(--line); color: var(--dim); border-radius: 5px;
+  width: 30px; height: 26px; cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
+.map-head button:hover { border-color: var(--blue); color: var(--text); }
+.map svg { width: 100%; height: auto; display: block; }
+.map .road { fill: none; stroke: #2b3647; stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+.map .mid { fill: none; stroke: #4c5c73; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.map .zone-drs { fill: none; stroke: var(--green); stroke-width: 4.5; stroke-linecap: butt; stroke-linejoin: round; opacity: .9; }
+.map .zone-yel { fill: none; stroke: var(--amber); stroke-width: 6; stroke-linecap: butt; stroke-linejoin: round; }
+.map .sf { stroke: var(--text); stroke-width: 2.5; }
+.map .dot { transition: transform .26s linear, opacity .3s; }
+.map .dot circle { fill: #8795a8; stroke: var(--well); stroke-width: 1.5; }
+.map .dot.near circle { fill: var(--text); }
+.map .dot.pit { opacity: .4; }
+.map .dot.me circle { fill: var(--blue); stroke: #fff; stroke-width: 2; }
+.map .dot text { font-size: 11px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--well);
+  stroke-width: 3px; stroke-linejoin: round; }
+
+/* ---- you ---- */
+.big-pos { display: flex; align-items: baseline; gap: 12px; }
+.big-pos .n { font-size: 84px; font-weight: 700; line-height: .95; font-variation-settings: "wdth" 70; }
+.big-pos .of { color: var(--dim); font-size: 22px; }
+.big-pos .side { margin-left: auto; align-self: stretch; display: flex; flex-direction: column;
+  align-items: flex-end; justify-content: space-between; gap: 6px; text-align: right; }
+.big-pos .who { font-size: 22px; font-weight: 600; }
+.sessbox { color: var(--dim); font-size: 17px; white-space: nowrap; }
+.sessbox b { color: var(--text); font-weight: 600; }
+.boxbar { margin: 0 0 16px; padding: 11px 14px; border-radius: 6px; border: 1px solid var(--line);
+  display: flex; gap: 6px 14px; align-items: baseline; flex-wrap: wrap; }
+.boxbar[hidden] { display: none; }
+.boxbar b { font-size: 22px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+  font-variation-settings: "wdth" 75; }
+.boxbar span { font-size: 17px; }
+.boxbar.l1 { background: #2a2210; border-color: #6b4d10; color: var(--amber); }
+.boxbar.l2 { background: #3a1714; border-color: var(--red); color: #ffd9d5; animation: boxpulse 1.6s ease-in-out infinite; }
+.boxbar.l2 b { color: #fff; }
+@keyframes boxpulse { 50% { background: #55201b; } }
+.laps { display: flex; gap: 28px; margin: 12px 0 4px; flex-wrap: wrap; }
+.laps div span { display: block; color: var(--dim); font-size: 14px; }
+.laps div b { font-size: 26px; font-weight: 600; }
+.laps .best b { color: var(--purple); }
+.pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; min-height: 26px; }
+.pill { font-size: 14px; font-weight: 600; padding: 2px 10px; border-radius: 4px; border: 1px solid var(--line); }
+.pill.warn { color: var(--amber); border-color: #6b4d10; }
+.pill.good { color: var(--green); border-color: #245a40; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+
+.tyres { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; }
+.car-top { position: relative; width: 150px; height: 168px; }
+.car-top::before { content: ""; position: absolute; left: 50%; top: 14px; bottom: 14px; width: 2px;
+  background: var(--line); transform: translateX(-50%); }
+.wheel { position: absolute; width: 56px; height: 66px; border-radius: 8px; background: var(--well);
+  border: 1px solid var(--line); overflow: hidden; }
+.wheel .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--green); transition: height .6s, background .6s; }
+.wheel b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; z-index: 1;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.wheel.fl { left: 0; top: 0; } .wheel.fr { right: 0; top: 0; }
+.wheel.rl { left: 0; bottom: 0; } .wheel.rr { right: 0; bottom: 0; }
+.tyre-text .avg { font-size: 44px; font-weight: 700; line-height: 1; }
+.tyre-text .avg small { font-size: 20px; color: var(--dim); font-weight: 500; }
+.tyre-text p { margin: 6px 0 0; color: var(--dim); }
+.compound { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; }
+.compound i { width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--hard); }
+.compound i.Soft { border-color: var(--soft); } .compound i.Medium { border-color: var(--medium); }
+.compound i.Hard { border-color: var(--hard); } .compound i.Inter { border-color: var(--inter); }
+.compound i.Wet { border-color: var(--wet); }
+
+.drive { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: end; }
+.speed { font-size: 76px; font-weight: 700; line-height: .9; font-variation-settings: "wdth" 70; }
+.speed small { font-size: 20px; color: var(--dim); font-weight: 500; margin-left: 6px; }
+.bars { display: flex; gap: 8px; height: 66px; align-items: flex-end; }
+.bar { width: 14px; height: 100%; background: var(--well); border-radius: 3px; position: relative; overflow: hidden; }
+.bar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--green); transition: height .12s; }
+.bar.brk i { background: var(--red); }
+.bar-lab { color: var(--dim); font-size: 13px; margin-top: 4px; display: flex; gap: 8px; }
+.bar-lab span { width: 14px; text-align: center; }
+.gear { font-size: 40px; font-weight: 700; line-height: 1; margin-left: 10px; align-self: end; }
+.meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; margin-top: 22px; }
+.meta span { display: block; color: var(--dim); font-size: 14px; }
+.meta b { font-size: 22px; font-weight: 600; }
+.meter { height: 6px; background: var(--well); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--blue); transition: width .3s; }
+
+/* ---- engineer feed ---- */
+.feed { list-style: none; margin: 0; padding: 0 0 24px; max-height: calc(100vh - 290px); min-height: 260px; overflow-y: auto;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+.feed li { padding: 8px 0 8px 14px; border-left: 3px solid var(--line); margin-bottom: 8px; font-size: 18px; line-height: 1.3; }
+.feed li .lap { color: var(--dim); font-size: 13px; margin-left: 8px; white-space: nowrap; }
+.feed li.engineer { border-color: var(--text); }
+.feed li.incident { border-color: var(--amber); }
+.feed li.flag { border-color: var(--red); }
+.feed li.best { border-color: var(--purple); }
+.feed li.box { border-color: var(--red); font-weight: 600; }
+.feed li.you { border-color: var(--blue); color: var(--blue); font-size: 16px; }
+.feed li.radio { border-color: var(--blue); margin-left: 14px; }
+.feed li.new { animation: arrive 1.2s ease-out; }
+@keyframes arrive { from { background: rgba(90,169,255,.18); } to { background: transparent; } }
+.status-line { color: var(--dim); font-size: 14px; margin: 16px 0 12px; min-height: 20px; }
+form.ask { display: flex; gap: 8px; }
+form.ask input { flex: 1; min-width: 0; background: var(--well); border: 1px solid var(--line); border-radius: 6px;
+  padding: 11px 14px; font-size: 17px; }
+form.ask input::placeholder { color: #5f6c7d; }
+form.ask button, .chips button { background: var(--blue); color: #06182b; border: 0; border-radius: 6px;
+  padding: 0 18px; font-weight: 700; cursor: pointer; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chips button { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 6px 12px;
+  font-weight: 500; font-size: 15px; }
+.chips button:hover { border-color: var(--blue); }
+
+/* ---- waiting state ---- */
+.waiting { display: none; padding: 80px 28px; max-width: 640px; }
+.waiting h1 { font-size: 40px; margin: 0 0 12px; font-variation-settings: "wdth" 75; }
+.waiting p { color: var(--dim); font-size: 18px; max-width: 46ch; }
+.waiting code { background: var(--well); padding: 2px 8px; border-radius: 4px; color: var(--text); }
+body.empty main { display: none; } body.empty .waiting { display: block; } body.empty .flag { display: none; }
+
+/* ---- narrow screens ---- */
+@media (max-width: 1100px) {
+  main { grid-template-columns: 1fr 1fr; }
+  section:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  .feed { max-height: 360px; }
+}
+@media (max-width: 720px) {
+  main { grid-template-columns: 1fr; display: flex; flex-direction: column; }
+  section:nth-child(1) { order: 1; } section:nth-child(3) { order: 2; } section:nth-child(2) { order: 3; }
+  .car .tyre { width: 42px; font-size: 13px; } .car .nm { font-size: 17px; } .car.me .nm { font-size: 21px; }
+  .car .gap { width: 64px; font-size: 18px; }
+  .feed { max-height: 300px; }
+  section { padding: 18px 16px 22px; }
+  section + section { border-left: 0; border-top: 1px solid var(--line); }
+  .topbar { padding: 14px 16px 12px; gap: 6px 14px; }
+  .track { font-size: 24px; }
+  .big-pos .n { font-size: 64px; }
+  .speed { font-size: 60px; }
+}
+/* ---- tabs and learning pages (Stage 16) ---- */
+.tabs { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--line); background: var(--floor); overflow-x: auto; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 16px 10px; cursor: pointer;
+  font-size: 17px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--blue); }
+.page { display: none; max-width: 1040px; margin: 0 auto; padding: 26px 28px 60px; }
+body[data-tab="learn"] #page-learn, body[data-tab="techniques"] #page-techniques { display: block; }
+body[data-tab="learn"] main, body[data-tab="techniques"] main,
+body[data-tab="learn"] .waiting, body[data-tab="techniques"] .waiting { display: none !important; }
+.page h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: .02em; }
+.page .lede { color: var(--dim); font-size: 18px; max-width: 62ch; margin: 0 0 20px; }
+.page h2 { font-size: 22px; margin: 34px 0 10px; letter-spacing: .03em; text-transform: uppercase; color: var(--dim); }
+.page p { max-width: 68ch; margin: 0 0 10px; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.jump a { background: var(--well); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--text); text-decoration: none; font-size: 15px; }
+.jump a:hover { border-color: var(--blue); }
+.era { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line); }
+.era li { position: relative; padding: 0 0 16px 20px; max-width: 70ch; }
+.era li::before { content: ""; position: absolute; left: -6px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
+.era b.yr { display: inline-block; min-width: 3.6em; color: var(--blue); font-size: 18px; }
+.era b.hd { font-size: 18px; }
+.card { background: var(--well); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 14px; padding: 0; }
+.card > summary { cursor: pointer; list-style: none; padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.card > summary::-webkit-details-marker { display: none; }
+.card > summary::after { content: "Read"; margin-left: auto; color: var(--blue); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.card[open] > summary::after { content: "Close"; }
+.card .nm { font-size: 24px; font-weight: 600; }
+.card .tag { color: var(--dim); font-size: 15px; }
+.card .body { padding: 0 18px 18px; border-top: 1px solid var(--line); }
+.card .body h3 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin: 16px 0 6px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.stats span { background: var(--floor); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 15px; }
+.stats b { color: var(--blue); font-size: 18px; margin-right: 4px; }
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tech { background: var(--well); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px 18px; }
+.tech h3 { margin: 0 0 4px; font-size: 22px; }
+.tech .what { color: var(--dim); margin: 0 0 10px; }
+.tech svg { width: 100%; height: auto; display: block; margin: 8px 0 12px; background: var(--floor); border-radius: 8px; }
+.tech dl { margin: 0; }
+.tech dt { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-top: 10px; }
+.tech dd { margin: 2px 0 0; }
+.tech dd.tip { border-left: 3px solid var(--green); padding-left: 10px; }
+.tech dd.bad { border-left: 3px solid var(--red); padding-left: 10px; }
+.page .note { color: var(--dim); font-size: 14px; margin-top: 30px; max-width: 70ch; }
+.svgl { fill: var(--dim); font-size: 12px; font-family: var(--font); }
+.svgt { fill: none; stroke: var(--line); stroke-width: 20; stroke-linecap: round; }
+@media (max-width: 900px) { .tgrid { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .tabs { padding: 0 8px; } .page { padding: 20px 16px 50px; } .page h1 { font-size: 28px; } .card .nm { font-size: 21px; } }
+/* ---- GT7 view: the Live tab, clicked a second time (Stage 18) ---- */
+#gtview { display: none; padding: 22px 28px 40px; }
+body[data-game="gt7"][data-tab="live"] #gttitle { display: block; }
+body[data-game="gt7"][data-tab="live"] #track, body[data-game="gt7"][data-tab="live"] #sess,
+body[data-game="gt7"][data-tab="live"] #flag, body[data-game="gt7"][data-tab="live"] #link { display: none !important; }
+body[data-game="gt7"][data-tab="live"] #gtview { display: block; }
+body[data-game="gt7"][data-tab="live"] main, body[data-game="gt7"][data-tab="live"] .waiting { display: none !important; }
+.tabs .badge { margin-left: 8px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; letter-spacing: .06em; color: var(--dim); }
+.tabs button[aria-selected="true"] .badge { color: var(--blue); border-color: var(--blue); }
+#gtview .gcols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+#gtview .gh { margin: 0 0 12px; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+#gtview .gspeed { font-size: 84px; line-height: 1; font-weight: 600; } #gtview .gspeed small { font-size: 22px; color: var(--dim); margin-left: 6px; }
+#gtview .grow { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+#gtview .gstat b { display: block; font-size: 30px; } #gtview .gstat span { color: var(--dim); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+#gtview .gbar { height: 10px; background: var(--well); border-radius: 5px; overflow: hidden; margin-top: 8px; }
+#gtview .gbar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .15s; }
+#gtview .gbar.brake i { background: var(--red); }
+#gtview .gtyres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 260px; }
+#gtview .gtyre { background: var(--well); border: 2px solid var(--line); border-radius: 8px; padding: 14px 6px; text-align: center; font-size: 28px; font-weight: 600; }
+#gtview .gtyre small { display: block; font-size: 13px; color: var(--dim); font-weight: 400; }
+#gtview .gtyre.cold { border-color: var(--blue); } #gtview .gtyre.ok { border-color: var(--green); }
+#gtview .gtyre.warm { border-color: var(--amber); } #gtview .gtyre.hot { border-color: var(--red); }
+#gtview ul { list-style: none; margin: 0; padding: 0; }
+#gtview .glaps li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+#gtview .glaps li.best b { color: var(--purple); }
+#gtview .gfeed li { padding: 10px 12px; margin-bottom: 8px; background: var(--well); border-left: 3px solid var(--blue); border-radius: 4px; }
+#gtview .gfeed li.best { border-color: var(--purple); } #gtview .gfeed li.fuel { border-color: var(--amber); }
+#gtview .gfeed li.tyres, #gtview .gfeed li.pace { border-color: var(--red); }
+#gtview .gstatus { display: flex; align-items: center; gap: 8px; color: var(--dim); margin: 0 0 18px; }
+#gtview .gstatus i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
+#gtview .gstatus.on i { background: var(--green); }
+#gtview .goff { max-width: 60ch; } #gtview .goff code { background: var(--well); padding: 2px 8px; border-radius: 4px; }
+@media (max-width: 900px) { #gtview .gcols { grid-template-columns: 1fr; } #gtview .gspeed { font-size: 64px; } }
+@media (max-width: 720px) { #gtview { padding: 18px 16px 40px; } }
+@media (prefers-reduced-motion: reduce) {
+  .car, .wheel .fill, .meter i, .bar i, .map .dot { transition: none; }
+  .feed li.new { animation: none; }
+  .boxbar.l2 { animation: none; }
+}
+</style>
+</head>
+<body class="empty" data-flag="green">
+<header class="topbar">
+  <div class="track" id="track">F1 25 Pit Wall</div>
+  <div class="track" id="gttitle" hidden>GT7 Pit Wall</div>
+  <div class="sess" id="sess"></div>
+  <div class="spacer"></div>
+  <div class="flag" id="flag">Green flag</div>
+  <div class="acct" id="acct" hidden>
+    <button type="button" id="voice" aria-pressed="false" title="The engineer speaks in this browser">Voice off</button>
+    <span class="dim" id="acctname"></span><a href="/setup">Setup</a><button type="button" id="signout">Sign out</button>
+  </div>
+  <div class="link" id="link"><i></i><span id="linktxt">Waiting for telemetry</span></div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Pages">
+  <button type="button" role="tab" id="tab-live" data-tab="live" aria-selected="true" title="Click again to switch between F1 25 and GT7">Live<span class="badge" id="gamebadge">F1 25</span></button>
+  <button type="button" role="tab" id="tab-learn" data-tab="learn" aria-selected="false">Learn</button>
+  <button type="button" role="tab" id="tab-techniques" data-tab="techniques" aria-selected="false">Techniques</button>
+</nav>
+
+<div class="fv" id="fv" role="dialog" aria-modal="true" aria-labelledby="fvtitle" hidden>
+  <div class="fv-panel">
+    <div class="fv-head"><h2 id="fvtitle">Full field</h2><span class="dim" id="fvsub"></span>
+      <button type="button" id="fvclose">Close</button></div>
+    <div class="fv-scroll" tabindex="0">
+      <table class="fv-table">
+        <thead><tr><th class="c-pos">P</th><th class="c-name">Driver</th><th class="c-tyre">Tyre</th><th class="c-pits">Pits</th>
+          <th class="num">Interval</th><th class="num c-leader">Leader</th><th class="num">You</th>
+          <th class="num c-last">Last lap</th></tr></thead>
+        <tbody id="fvbody"></tbody>
+      </table>
+    </div>
+    <div class="fv-foot dim" id="fvnote"></div>
+  </div>
+</div>
+
+<div class="waiting" id="waiting">
+  <h1>Waiting for telemetry</h1>
+  <p class="local-only">Start a session on the PS5 with UDP telemetry pointed at this PC, or run the fake game:
+     <code>python -m f1engineer.simulate --pace --session-type 15 --lap-time 12 --seconds 125</code></p>
+  <p class="hosted-only">Start the uploader on your PC, then start a session in F1 25 with UDP telemetry pointed at that PC.
+     Not set up yet? <a href="/setup" style="color:var(--blue)">Setup steps</a>.</p>
+</div>
+
+<main>
+  <section aria-label="Cars around you">
+    <div class="sechead"><h2>Gaps to you, in seconds</h2>
+      <button type="button" class="linkbtn" id="openfield">Full field</button></div>
+    <div class="ladder-wrap" id="ladwrap" role="button" tabindex="0" title="Click for every position and gap"
+         aria-label="Show every position and all the gaps"><div class="ladder" id="ladder"><div class="axis"></div></div></div>
+    <div class="ladder-note" id="ladnote"></div>
+    <div class="map" id="mapbox" hidden>
+      <div class="map-head">
+        <span class="what">Track</span><span class="stat" id="mapstat"></span>
+        <button type="button" id="mapturn" title="Turn the map a quarter turn" aria-label="Turn the map">&#8635;</button>
+        <button type="button" id="mapflip" title="Mirror the map" aria-label="Mirror the map">&#8660;</button>
+      </div>
+      <svg id="map" viewBox="0 0 400 270" role="img" aria-label="Track map with the cars' positions">
+        <path class="road" id="mroad" d=""/><path class="mid" id="mmid" d=""/>
+        <path class="zone-drs" id="mdrs" d=""/><path class="zone-yel" id="myel" d=""/>
+        <line class="sf" id="msf" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/>
+        <g id="mcars"></g>
+      </svg>
+    </div>
+    <div class="spark" id="spark"></div>
+  </section>
+
+  <section aria-label="Your car">
+    <div class="boxbar" id="boxbar" role="status" hidden><b id="boxlabel"></b><span id="boxtext"></span></div>
+    <div class="big-pos">
+      <div class="n" id="pos">P-</div><div class="of" id="of"></div>
+      <div class="side"><div class="sessbox" id="sessbox"></div><div class="who" id="who"></div></div>
+    </div>
+    <div class="laps">
+      <div><span>Last lap</span><b id="last">-:--.---</b></div>
+      <div class="best"><span>Best lap</span><b id="best">-:--.---</b></div>
+    </div>
+    <div class="pills" id="pills"></div>
+    <hr>
+    <div class="tyres">
+      <div class="car-top" aria-hidden="true">
+        <div class="wheel fl"><div class="fill"></div><b>-</b></div>
+        <div class="wheel fr"><div class="fill"></div><b>-</b></div>
+        <div class="wheel rl"><div class="fill"></div><b>-</b></div>
+        <div class="wheel rr"><div class="fill"></div><b>-</b></div>
+      </div>
+      <div class="tyre-text">
+        <div class="avg" id="wearavg">-<small>% worn</small></div>
+        <p class="compound" id="compound"></p>
+        <p id="worst"></p>
+      </div>
+    </div>
+    <hr>
+    <div class="drive">
+      <div class="speed" id="speed">0<small>km/h</small></div>
+      <div style="display:flex; align-items:flex-end;">
+        <div><div class="bars"><div class="bar"><i id="thr"></i></div><div class="bar brk"><i id="brk"></i></div></div>
+          <div class="bar-lab"><span>T</span><span>B</span></div></div>
+        <div class="gear" id="gear">N</div>
+      </div>
+    </div>
+    <div class="meta">
+      <div><span>Fuel</span><b id="fuel">-</b></div>
+      <div><span>Top speed</span><b id="top">-</b></div>
+      <div><span>Battery</span><b id="ers">-</b><div class="meter"><i id="ersbar" style="width:0"></i></div></div>
+      <div><span>DRS</span><b id="drs">-</b></div>
+    </div>
+  </section>
+
+  <section aria-label="Engineer">
+    <h2>Engineer</h2>
+    <ul class="feed" id="feed" aria-live="polite"></ul>
+    <div class="status-line" id="engstatus"></div>
+    <form class="ask" id="askform" autocomplete="off">
+      <input id="q" type="text" maxlength="200" placeholder="Ask the engineer, e.g. gap behind" aria-label="Question for the engineer">
+      <button type="submit">Ask</button>
+    </form>
+    <div class="chips" id="chips">
+      <button type="button">Gap behind</button><button type="button">Gap ahead</button>
+      <button type="button">Tyres</button><button type="button">Fuel</button>
+      <button type="button">Last lap</button><button type="button">Which lap</button>
+    </div>
+  </section>
+</main>
+
+<div class="page" id="page-learn" role="tabpanel" aria-labelledby="tab-learn">
+  <h1>Learn</h1>
+  <p class="lede">Seventy-odd years of Formula 1 in one page: how the sport grew, and six drivers whose names you will hear in every argument about the greatest.</p>
+  <div class="jump"><a href="#hist">History</a><a href="#drivers">Legends</a></div>
+
+  <h2 id="hist">A short history</h2>
+  <ol class="era">
+    <li><b class="yr">1950</b><b class="hd">The first world championship.</b> The first race was at Silverstone on 13 May 1950. Giuseppe Farina won the title in an Alfa Romeo. The cars were front-engined, the drivers wore cloth caps and there was little to protect them.</li>
+    <li><b class="yr">1950s</b><b class="hd">Fangio and Ascari.</b> Juan Manuel Fangio of Argentina took five titles. Alberto Ascari won two in a row for Ferrari. A Constructors' Championship for teams was added in 1958.</li>
+    <li><b class="yr">1960s</b><b class="hd">The engine moves behind the driver.</b> Cooper proved that a rear-engined car was quicker, and everyone copied it. Colin Chapman's Lotus went further with light, stiff chassis. Jackie Stewart began a long fight for safer circuits and cars.</li>
+    <li><b class="yr">1970s</b><b class="hd">Wings and ground effect.</b> Upside-down wings pushed cars into the road, and cornering speeds jumped. Ground-effect cars such as the Lotus 79 took this further. In 1976 Niki Lauda survived a fiery crash at the Nürburgring and returned to racing six weeks later.</li>
+    <li><b class="yr">1980s</b><b class="hd">The turbo era.</b> Cars made over 1,000 horsepower in qualifying trim. It was also the decade of Alain Prost against Ayrton Senna at McLaren.</li>
+    <li><b class="yr">1994</b><b class="hd">A weekend that changed safety.</b> Roland Ratzenberger and Ayrton Senna died at Imola. A wave of changes followed to cars and circuits, and later the HANS device, which supports the head and neck in a crash.</li>
+    <li><b class="yr">2000s</b><b class="hd">Schumacher's Ferrari.</b> Michael Schumacher won five titles in a row from 2000 to 2004. Fernando Alonso then beat him in 2005 and 2006 with Renault. In 2009 the small Brawn team won both titles in its only season.</li>
+    <li><b class="yr">2010s</b><b class="hd">Vettel, then the hybrid era.</b> Sebastian Vettel won four titles with Red Bull from 2010 to 2013. In 2014 the sport moved to hybrid turbo V6 engines with large energy-recovery systems, and Mercedes dominated for years. Lewis Hamilton won six titles in seven seasons.</li>
+    <li><b class="yr">2021</b><b class="hd">A title decided on the last lap.</b> Max Verstappen and Hamilton arrived at the final race in Abu Dhabi level on points. A late safety car and a disputed restart gave Verstappen his first title. The race director was later replaced.</li>
+    <li><b class="yr">2022</b><b class="hd">Ground effect returns.</b> New rules brought back floor-driven downforce so cars could follow each other more closely. Verstappen and Red Bull went on to win a run of titles.</li>
+    <li><b class="yr">2026</b><b class="hd">Another reset.</b> New cars and power units arrived, with a much larger share of electrical power. The grid also gained new entries. F1 25 on your PS5 uses the 2025 rules, so the cars you drive are from the era before this reset.</li>
+  </ol>
+
+  <h2 id="drivers">Six legends</h2>
+  <p class="dim">Records change as seasons go by, so figures here are rounded where they are still moving. Tap a name to open the profile.</p>
+
+  <details class="card" id="d-ascari">
+    <summary><span class="nm">Alberto Ascari</span><span class="tag">Italy · 1918–1955 · Ferrari</span></summary>
+    <div class="body">
+      <div class="stats"><span><b>2</b>titles (1952, 1953)</span><span><b>13</b>wins</span></div>
+      <h3>Who he was</h3>
+      <p>The first superstar of Ferrari. Ascari was smooth and precise, and in 1952 and 1953 he was almost unbeatable, winning back-to-back titles and putting together a then-record string of consecutive wins. He remains the last Italian to win the drivers' championship.</p>
+      <h3>Moments</h3>
+      <p>His father Antonio was a great Alfa Romeo driver and was killed in a race in 1925. Alberto was killed in 1955, four days after he crashed into the harbour at Monaco and swam away, while testing a Ferrari at Monza. Both men died aged 36, a coincidence that is part of the story.</p>
+      <h3>Why he matters</h3>
+      <p>He set the template for the Ferrari champion, and in the early years of the championship only Fangio could match him.</p>
+    </div>
+  </details>
+
+  <details class="card" id="d-mansell">
+    <summary><span class="nm">Nigel Mansell</span><span class="tag">Great Britain · born 1953 · Williams</span></summary>
+    <div class="body">
+      <div class="stats"><span><b>1</b>title (1992)</span><span><b>31</b>wins</span></div>
+      <h3>Who he was</h3>
+      <p>An all-or-nothing racer who the crowds adored. The Williams FW14B was the most advanced car of its time, and in 1992 Mansell won the first five races and the championship with races to spare. He then left for America and, as a rookie, won the 1993 IndyCar title.</p>
+      <h3>Moments</h3>
+      <p>In the 1986 finale in Adelaide he needed only to finish third when a tyre failed at high speed. He was lucky to avoid a serious crash and lost the title. In 1991 at Barcelona he and Senna ran wheel to wheel down the main straight with their wheels almost touching, and Mansell came out ahead.</p>
+      <h3>Why he matters</h3>
+      <p>For British fans he was the hero before Hamilton, and "Red Five" is still shouted at Silverstone.</p>
+    </div>
+  </details>
+
+  <details class="card" id="d-senna">
+    <summary><span class="nm">Ayrton Senna</span><span class="tag">Brazil · 1960–1994 · Lotus, McLaren, Williams</span></summary>
+    <div class="body">
+      <div class="stats"><span><b>3</b>titles (1988, 1990, 1991)</span><span><b>41</b>wins</span><span><b>65</b>poles</span></div>
+      <h3>Who he was</h3>
+      <p>Perhaps the most intense driver there has ever been. Senna was a one-lap qualifying master, a wet-weather genius and a deeply religious man who felt his own speed was almost spiritual. His poles were a record until Schumacher passed them.</p>
+      <h3>Moments</h3>
+      <p>At Donington in 1993, in the rain, he went from fifth to first on the opening lap. He won Monaco six times. His battle with Alain Prost was bitter. In 1989 they collided at Suzuka, and Prost took the title after Senna was disqualified for rejoining via the escape road. In 1990 Senna took revenge at the same corner, a collision he admitted to after the event.</p>
+      <h3>Legacy</h3>
+      <p>He died at Imola on 1 May 1994, aged 34, while leading the San Marino Grand Prix. His family set up a foundation that has supported children's education in Brazil ever since, and the changes made to safety in the sport after his death have saved lives.</p>
+    </div>
+  </details>
+
+  <details class="card" id="d-schumacher">
+    <summary><span class="nm">Michael Schumacher</span><span class="tag">Germany · born 1969 · Benetton, Ferrari, Mercedes</span></summary>
+    <div class="body">
+      <div class="stats"><span><b>7</b>titles</span><span><b>91</b>wins</span><span><b>68</b>poles</span></div>
+      <h3>Who he was</h3>
+      <p>The model professional. Schumacher won two titles at Benetton (1994, 1995) and then rebuilt Ferrari, which had not won a drivers' title since 1979, into a machine that won five in a row from 2000 to 2004 with Jean Todt, Ross Brawn and Rory Byrne. He trained harder, tested more and pushed his team further than his rivals.</p>
+      <h3>The hard edge</h3>
+      <p>His career also had dark moments. In Adelaide in 1994 his damaged Benetton hit Damon Hill's Williams and he took the title by one point. In 1997 at Jerez he turned into Jacques Villeneuve and was thrown out of the championship standings for it.</p>
+      <h3>Legacy</h3>
+      <p>He retired in 2006, came back with Mercedes from 2010 to 2012 and stopped for good. In December 2013 he suffered a serious head injury in a skiing accident, and his family have kept his condition private. His records stood for years, with Hamilton later passing his win total.</p>
+    </div>
+  </details>
+
+  <details class="card" id="d-hamilton">
+    <summary><span class="nm">Lewis Hamilton</span><span class="tag">Great Britain · born 1985 · McLaren, Mercedes, Ferrari</span></summary>
+    <div class="body">
+      <div class="stats"><span><b>7</b>titles</span><span><b>100+</b>wins, a record</span><span><b>104</b>poles, a record</span></div>
+      <h3>Who he was</h3>
+      <p>Born in Stevenage, Hamilton was picked up by McLaren as a boy and made a podium in each of his first nine races in 2007. He lost that first title by a single point and won the next, in 2008, by passing Timo Glock on the last corner of the last lap in Brazil.</p>
+      <h3>The Mercedes years</h3>
+      <p>He moved to Mercedes in 2013 and won six titles with them (2014, 2015, 2017, 2018, 2019, 2020). He loves qualifying, and holds the most poles of any driver in history. His nine wins at Silverstone are the most by anyone at one track.</p>
+      <h3>Moments and controversy</h3>
+      <p>In 2021 he and Verstappen traded blows all season, including two collisions, and Hamilton lost the final-race decider after a safety-car decision that was later admitted to be wrongly applied. In 2025 he joined Ferrari. He is also known for off-track work on diversity in motorsport.</p>
+    </div>
+  </details>
+
+  <details class="card" id="d-verstappen">
+    <summary><span class="nm">Max Verstappen</span><span class="tag">Netherlands · born 1997 · Toro Rosso, Red Bull</span></summary>
+    <div class="body">
+      <div class="stats"><span><b>4</b>titles (2021–2024)</span><span><b>19</b>wins in 2023, a record</span><span><b>10</b>wins in a row, a record</span></div>
+      <h3>Who he was</h3>
+      <p>The son of former F1 driver Jos Verstappen. Max began karting at four and in 2015, aged 17 years and 166 days, became the youngest driver ever to start a Grand Prix. A year later, on his debut for Red Bull in Spain, he became the youngest winner, aged 18 years and 228 days.</p>
+      <h3>Style</h3>
+      <p>Aggressive and fast, with a very strong sense for the limit of grip. He is hard to pass and quick to attack, and he wins wet and dry. He has often been criticised for defending near or beyond the line, and he has been a regular at the stewards' room.</p>
+      <h3>The record year</h3>
+      <p>His 2023 season was the most dominant ever: 19 wins in a season, 10 in a row. He won the 2021 title at Abu Dhabi on the final lap, in the most controversial finish of the modern era.</p>
+    </div>
+  </details>
+
+  <p class="note">This page is a quick guide to the sport and is not a full reference. Where a record is still being updated, it is rounded or described rather than given as a precise number.</p>
+</div>
+<div class="page" id="page-techniques" role="tabpanel" aria-labelledby="tab-techniques">
+  <h1>Techniques</h1>
+  <p class="lede">The craft behind lap time and overtaking: what each technique is, how to do it, and the mistakes that cost you the most.</p>
+  <div class="jump"><a href="#t-trail">Trail braking</a><a href="#t-dive">Divebomb</a><a href="#t-switch">Switchback</a><a href="#t-tow">Slipstream</a><a href="#t-drs">DRS and ERS</a><a href="#t-under">Undercut</a><a href="#t-defend">Defending</a><a href="#t-more">More</a></div>
+
+  <div class="tgrid">
+
+  <article class="tech" id="t-trail">
+    <h3>Trail braking</h3>
+    <p class="what">Staying on the brake as you turn in, then easing it off towards the apex.</p>
+    <svg viewBox="0 0 320 150" role="img" aria-label="Graph: brake pressure falls gradually as steering angle rises through the corner entry">
+      <line x1="30" y1="120" x2="305" y2="120" stroke="var(--line)"/><line x1="30" y1="15" x2="30" y2="120" stroke="var(--line)"/>
+      <polyline points="30,120 60,22 120,22 200,100 250,120 305,120" fill="none" stroke="var(--red)" stroke-width="3"/>
+      <polyline points="30,120 100,120 140,95 200,40 250,40 305,70" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      <line x1="200" y1="15" x2="200" y2="120" stroke="var(--amber)" stroke-dasharray="4 4"/>
+      <text class="svgl" x="170" y="12">apex</text><text class="svgl" x="62" y="16" style="fill:var(--red)">brake</text>
+      <text class="svgl" x="232" y="34" style="fill:var(--blue)">steering</text><text class="svgl" x="30" y="140">distance through the corner →</text>
+    </svg>
+    <dl>
+      <dt>Why</dt><dd>Braking loads the front tyres, which gives the nose more grip so the car rotates. You carry speed deeper and turn in sooner.</dd>
+      <dt>How</dt><dd>Brake hard and straight, then release smoothly as you add steering. The more steering you have, the less brake you can use. Aim to be off the brake at or just before the apex.</dd>
+      <dt>Common mistake</dt><dd class="bad">Releasing the brake all at once. The nose goes light and the rear steps out. Release it gradually, not in one move.</dd>
+      <dt>In F1 25</dt><dd class="tip">Use the trigger progressively. If the car understeers, trail a little more brake. If the rear is nervous, use less and move the brake bias forward.</dd>
+    </dl>
+  </article>
+
+  <article class="tech" id="t-dive">
+    <h3>Divebomb</h3>
+    <p class="what">A late move to the inside, braking later than the car in front.</p>
+    <svg viewBox="0 0 320 150" role="img" aria-label="Diagram: a car outside the defender swings to the inside under braking and takes the apex">
+      <path class="svgt" d="M10 40 L190 40 Q290 40 290 105"/>
+      <path d="M20 40 L120 40 Q175 45 215 80 Q245 100 262 120" fill="none" stroke="var(--dim)" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="M20 52 L150 52 Q255 60 272 118" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      <circle cx="152" cy="52" r="6" fill="var(--blue)"/><circle cx="120" cy="40" r="6" fill="var(--dim)"/>
+      <text class="svgl" x="14" y="20">braking zone</text><text class="svgl" x="196" y="30" style="fill:var(--blue)">late, on the inside</text>
+    </svg>
+    <dl>
+      <dt>Why</dt><dd>On a straight, the car ahead brakes at the normal point. If you brake later, you are alongside by the apex and on the inside line.</dd>
+      <dt>How</dt><dd>Pull out of the tow, brake about 5 to 10 metres later than normal and take the inside. You must be far enough alongside to be given room, and you must be able to stop.</dd>
+      <dt>Common mistake</dt><dd class="bad">Arriving too fast to turn. You run wide, you take out the car you were trying to pass and you get a penalty.</dd>
+      <dt>In F1 25</dt><dd class="tip">Leave a car's width. Brake in a straight line, turn only when the car is settled, and let the car ahead go if they have already turned in.</dd>
+    </dl>
+  </article>
+
+  <article class="tech" id="t-switch">
+    <h3>Switchback</h3>
+    <p class="what">A move to the outside, then back across to the inside to make the pass stick.</p>
+    <svg viewBox="0 0 320 150" role="img" aria-label="Diagram: the attacker feints one way, then moves back across to the inside">
+      <path class="svgt" d="M10 110 L120 110 Q170 110 170 70 Q170 35 215 35 L310 35"/>
+      <path d="M20 108 L110 108 Q150 108 152 85" fill="none" stroke="var(--dim)" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="M20 116 L80 116 Q135 118 160 98 Q185 70 205 42 L300 42" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      <text class="svgl" x="14" y="144">1. show your nose outside</text><text class="svgl" x="196" y="100" style="fill:var(--blue)">2. cut back inside</text>
+    </svg>
+    <dl>
+      <dt>Why</dt><dd>The defender moves to cover one side. If you swap sides while they are committed, they cannot cover both.</dd>
+      <dt>How</dt><dd>Choose a corner followed by a quick opposite corner. Line up one way, make the defender cover it, then switch to the other side in the braking zone and take the inside.</dd>
+      <dt>Common mistake</dt><dd class="bad">Switching late and crossing the defender's line. This can be penalised as blocking or forcing a car off, so make your move early.</dd>
+      <dt>In F1 25</dt><dd class="tip">It also means regaining a place straight after losing it: let them go by on the first corner, keep your speed in the second and take it back.</dd>
+    </dl>
+  </article>
+
+  <article class="tech" id="t-tow">
+    <h3>Slipstream (the tow)</h3>
+    <p class="what">Driving in the air pocket behind another car to gain straight-line speed.</p>
+    <svg viewBox="0 0 320 150" role="img" aria-label="Diagram: a car behind another sits in a shaded low-pressure wake and then pulls out to pass">
+      <path class="svgt" d="M10 75 L310 75"/>
+      <path d="M85 60 L230 70 L230 80 L85 90 Z" fill="var(--blue)" opacity=".2"/>
+      <rect x="40" y="70" width="40" height="10" rx="3" fill="var(--dim)"/><rect x="230" y="70" width="40" height="10" rx="3" fill="var(--text)"/>
+      <path d="M85 75 L180 75 Q205 75 215 52 L290 52" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>
+      <text class="svgl" x="100" y="110">less air resistance</text><text class="svgl" x="40" y="130">pull out late, with speed in hand</text>
+    </svg>
+    <dl>
+      <dt>Why</dt><dd>The leading car punches a hole in the air. You meet less drag and go faster, usually by a few km/h, which is why you close on a long straight.</dd>
+      <dt>How</dt><dd>Sit about a car length behind, centred in their wake. Pull out to the side early enough to get clean air, and make the move before the braking zone.</dd>
+      <dt>Common mistake</dt><dd class="bad">Following too close through fast corners. Dirty air removes front grip and wears the tyres. Stay back in corners and close up on the straights.</dd>
+      <dt>In F1 25</dt><dd class="tip">The engineer's gap calls help here. A gap under about one second means you are in range, so build speed over the final corner.</dd>
+    </dl>
+  </article>
+
+  <article class="tech" id="t-drs">
+    <h3>DRS and ERS</h3>
+    <p class="what">A flap that opens for speed, and a battery you spend on purpose.</p>
+    <dl>
+      <dt>DRS</dt><dd>The Drag Reduction System opens a flap in the rear wing. In a race it is available only in marked zones, and only if you were within one second of the car ahead at the detection point before the zone. In F1 25 you press the DRS button once the game shows it is available.</dd>
+      <dt>ERS</dt><dd>The energy recovery system stores energy in braking and releases it as extra power. Spend it where it counts: on the straight before a good passing place, rather than evenly all lap.</dd>
+      <dt>Plan</dt><dd class="tip">Think of your battery as a budget. Use extra deploy to attack the car ahead, and save some on the lap before you are defending.</dd>
+      <dt>Common mistake</dt><dd class="bad">Using the whole battery on the first straight and arriving at the next one empty, which makes you easy to pass.</dd>
+    </dl>
+  </article>
+
+  <article class="tech" id="t-under">
+    <h3>Undercut and overcut</h3>
+    <p class="what">Winning places with pit-stop timing instead of overtaking.</p>
+    <dl>
+      <dt>Undercut</dt><dd>Pit before the car ahead. On fresh tyres you lap faster, and after they stop you have jumped them. It works best when the tyres are worn and the gap is small.</dd>
+      <dt>Overcut</dt><dd>Stay out while the rival pits, and use the clear air to lap faster on old tyres. It works when the track is hard on tyres to warm up, or when pit stops are expensive.</dd>
+      <dt>Cost</dt><dd>A stop costs roughly twenty seconds, depending on the circuit. If the gap is smaller than the gain from fresh tyres, the undercut works.</dd>
+      <dt>In F1 25</dt><dd class="tip">Watch the box calls on your dashboard. When a car close behind pits, think about responding on the next lap so you do not lose the place.</dd>
+    </dl>
+  </article>
+
+  <article class="tech" id="t-defend">
+    <h3>Defending</h3>
+    <p class="what">Staying ahead without a penalty.</p>
+    <dl>
+      <dt>The rule</dt><dd>You may make one move to defend your line. After that you must leave the attacker room, which means at least a car's width on the track.</dd>
+      <dt>Take the inside</dt><dd>Defend the inside line going into the braking zone. If you take it early, the attacker has to go around the outside, which is usually slower.</dd>
+      <dt>Think about the exit</dt><dd>The best defence is a clean exit onto the next straight. If your defence ruins the exit, you will be passed anyway.</dd>
+      <dt>Common mistake</dt><dd class="bad">Changing direction more than once while the attacker is alongside. This is a penalty in the game as in real racing.</dd>
+    </dl>
+  </article>
+
+  <article class="tech" id="t-more">
+    <h3>More techniques</h3>
+    <dl>
+      <dt>Lift and coast</dt><dd>Lift off the throttle before braking on long straights. It saves fuel, cools the engine and brakes, and costs very little time.</dd>
+      <dt>Apex and exit</dt><dd>The fastest line is not always the shortest. A late apex lets you accelerate sooner, and that matters most before a long straight.</dd>
+      <dt>Kerbs</dt><dd>Use flat kerbs for extra width, and avoid high, sharp ones that unsettle the car.</dd>
+      <dt>Tyre management</dt><dd>Smooth steering and throttle make tyres last. Fighting the car, wheelspin and long slides cause the wear that shows up as lost pace late in a stint.</dd>
+      <dt>Brake bias</dt><dd>Moving it forward adds stability, and moving it back helps the car turn in. Change it as fuel burns off and as tyres wear.</dd>
+      <dt>Restarts</dt><dd>On a safety-car restart, stay close, keep your tyres warm and stay alert for the leader to accelerate early.</dd>
+    </dl>
+  </article>
+
+  </div>
+  <p class="note">Words on a page only go so far. Pick one technique per session, such as trail braking, and focus on it. Your engineer will tell you your gaps, and you can see your own tyre wear and speed on the Live tab.</p>
+</div>
+
+<div id="gtview" aria-label="Gran Turismo 7">
+  <div class="goff" id="gtoff" hidden>
+    <div class="gh">Gran Turismo 7</div>
+    <p>The GT7 view is not switched on. Start the program with your PlayStation's address to turn it on:</p>
+    <p><code>python -m f1engineer --dashboard --ps-ip 192.168.1.50</code></p>
+    <p class="dim">Click the Live tab again to go back to F1 25.</p>
+  </div>
+  <div id="gton">
+    <div class="gstatus" id="glink"><i></i><span id="glinktxt">Waiting for the PlayStation</span></div>
+    <div class="gcols">
+      <div>
+        <div class="gh">Your car</div>
+        <div class="gspeed"><span id="gspd">0</span><small>km/h</small></div>
+        <div class="grow"><div class="gstat"><b id="ggear">N</b><span>Gear</span></div>
+          <div class="gstat"><b id="grpm">0</b><span>RPM</span></div>
+          <div class="gstat"><b id="glap">-</b><span>Lap</span></div></div>
+        <div class="gbar" aria-label="Throttle"><i id="gthr"></i></div>
+        <div class="gbar brake" aria-label="Brake"><i id="gbrk"></i></div>
+        <div class="grow"><div class="gstat"><b id="glast">-:--.---</b><span>Last lap</span></div>
+          <div class="gstat"><b id="gbest">-:--.---</b><span>Best lap</span></div></div>
+        <div style="margin-top:22px"><div class="gh">Fuel</div>
+          <div class="grow" style="margin-top:0"><div class="gstat"><b id="gfuel">-</b><span>Litres</span></div>
+            <div class="gstat"><b id="gfpl">-</b><span>Per lap</span></div>
+            <div class="gstat"><b id="gfll">-</b><span>Laps left</span></div></div></div>
+      </div>
+      <div>
+        <div class="gh">Tyre temperature, &deg;C</div>
+        <div class="gtyres"><div class="gtyre" id="gt0"><small>Front left</small>-</div><div class="gtyre" id="gt1"><small>Front right</small>-</div>
+          <div class="gtyre" id="gt2"><small>Rear left</small>-</div><div class="gtyre" id="gt3"><small>Rear right</small>-</div></div>
+        <div class="gh" style="margin-top:26px">Laps</div>
+        <ul class="glaps" id="glaps"><li class="dim">No laps yet</li></ul>
+      </div>
+      <div>
+        <div class="gh">Engineer</div>
+        <ul class="gfeed" id="gfeed" aria-live="polite"><li class="dim">Radio check will appear here once you start a lap.</li></ul>
+        <p class="dim">GT7 only reports your own car, so there is no gap ladder or race order. The engineer covers laps, fuel, tyres and pace.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const TEAM = {0:"#27f4d2",1:"#e8002d",2:"#3671c6",3:"#64c4ff",4:"#229971",5:"#ff87bc",6:"#6692ff",
+              7:"#b6babd",8:"#ff8000",9:"#52e252"};
+const ROW = 42, ROW_ME = 52, MAX_GAP_PX = 90;
+let lastFeed = 0, firstFeed = true, cars = new Map();
+
+const fmtLap = (ms) => { if (!ms || ms <= 0) return "-:--.---"; const m = Math.floor(ms / 60000);
+  return m + ":" + ((ms % 60000) / 1000).toFixed(3).padStart(6, "0"); };
+const KEEP = new Set(["DNF", "DSQ", "DRS", "ERS", "VSC", "FIA", "SC"]);
+const nice = (t) => String(t).replace(/\b[A-Z]{3,}\b/g, (w) => KEEP.has(w) ? w : w[0] + w.slice(1).toLowerCase());
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gapText = (g) => g == null ? "" : (g < 0 ? "−" : "+") + Math.abs(g).toFixed(g !== 0 && Math.abs(g) < 10 ? 2 : 1);
+const wearColor = (w) => w < 40 ? "#35d07f" : w < 60 ? "#b8d44a" : w < 75 ? "#ffb224" : "#ff5a4f";
+
+function layoutLadder(rows) {
+  const meIdx = rows.findIndex((r) => r.you);
+  if (meIdx < 0) return { ys: [], height: 300 };
+  const ys = new Array(rows.length).fill(0);
+  // A big gap must not stretch the ladder: the spacing stops growing at MAX_GAP_PX and the number alone says how far.
+  const target = (r, side) => r.gap_s == null ? null
+    : side * (ROW_ME / 2 + 10 + Math.min(MAX_GAP_PX, 36 * Math.sqrt(Math.abs(r.gap_s))));
+  let prev = 0, prevH = ROW_ME / 2;
+  for (let i = meIdx - 1; i >= 0; i--) {                      // cars ahead (upwards)
+    const t = target(rows[i], -1);
+    const bound = prev - (prevH + ROW / 2);
+    ys[i] = t == null ? bound : Math.min(t, bound);               // no gap known: stack tightly
+    prev = ys[i]; prevH = ROW / 2;
+  }
+  prev = 0; prevH = ROW_ME / 2;
+  for (let i = meIdx + 1; i < rows.length; i++) {             // cars behind (downwards)
+    const t = target(rows[i], 1);
+    const bound = prev + (prevH + ROW / 2);
+    ys[i] = t == null ? bound : Math.max(t, bound);
+    prev = ys[i]; prevH = ROW / 2;
+  }
+  const extent = Math.max(150, ...ys.map((y) => Math.abs(y) + ROW / 2 + 6));
+  return { ys, height: extent * 2, extent };
+}
+
+let lastRows = [];
+function renderLadder(s) {
+  const el = $("#ladder"), rows = s.ladder || [];
+  lastRows = rows;
+  const { ys, height, extent } = layoutLadder(rows);
+  el.style.height = height + "px";
+  const seen = new Set();
+  rows.forEach((r, i) => {
+    seen.add(r.idx);
+    let c = cars.get(r.idx);
+    if (!c) {
+      const d = document.createElement("div");
+      d.className = "car";
+      d.innerHTML = '<span class="row-bg"></span><span class="pos"></span><span class="dot"></span>' +
+        '<span class="stripe"></span><span class="nm"></span><span class="tag" hidden>DRS</span>' +
+        '<span class="tyre"><i></i><em></em></span><span class="gap"></span>';
+      d.style.transform = "translateY(" + (extent + ys[i] - (r.you ? ROW_ME : ROW) / 2) + "px)";
+      el.appendChild(d);
+      c = { el: d, q: (k) => d.querySelector(k) }; cars.set(r.idx, c);
+    }
+    const d = c.el;
+    d.classList.toggle("me", r.you); d.classList.toggle("pit", r.pit);
+    d.style.transform = "translateY(" + (extent + ys[i] - (r.you ? ROW_ME : ROW) / 2) + "px)";
+    c.q(".row-bg").style.display = r.you ? "" : "none";
+    c.q(".pos").textContent = r.pos;
+    c.q(".stripe").style.background = TEAM[r.team] || "#556";
+    c.q(".nm").textContent = r.name + (r.pit ? "  (pit)" : "");
+    const tag = c.q(".tag"); tag.hidden = !r.drs;
+    const ty = c.q(".tyre");
+    ty.querySelector("i").className = r.compound || ""; ty.querySelector("i").style.visibility = r.compound ? "visible" : "hidden";
+    ty.querySelector("em").textContent = r.tyre_age != null && r.compound ? r.tyre_age + "L" : "";
+    const g = c.q(".gap");
+    g.textContent = r.you ? "" : gapText(r.gap_s);
+    g.classList.toggle("drs", !!r.drs);
+    g.classList.toggle("close", !r.drs && r.gap_s != null && Math.abs(r.gap_s) < 1 && !r.you);
+  });
+  for (const [k, c] of cars) if (!seen.has(k)) { c.el.remove(); cars.delete(k); }
+  const you = s.you || {};
+  $("#ladnote").textContent = you.drs_range_ahead ? "The car ahead is within a second: DRS range." : "";
+}
+
+// ---- track map -----------------------------------------------------------
+const SVGNS = "http://www.w3.org/2000/svg";
+let mapRev = -1, mapData = null, mapFetching = false, lastState = null, mapDots = new Map();
+const mapView = (() => {
+  try { const v = JSON.parse(localStorage.getItem("mapView") || "null");
+        if (v && Number.isInteger(v.rot)) return { rot: ((v.rot % 4) + 4) % 4, mirror: !!v.mirror }; } catch (e) {}
+  // Default measured from a real session: the game's x / z come out right when mirrored once and then
+  // turned three quarter turns. (Your own turn / mirror choice, once made, is remembered instead.)
+  return { rot: 3, mirror: true };
+})();
+const saveView = () => { try { localStorage.setItem("mapView", JSON.stringify(mapView)); } catch (e) {} };
+function orient(x, z) {                        // game coordinates -> map coordinates (z is "up")
+  let u = x, v = z;
+  if (mapView.mirror) u = -u;
+  for (let k = 0; k < mapView.rot; k++) { const t = u; u = v; v = -t; }
+  return [u, v];
+}
+async function fetchMap() {
+  mapFetching = true;
+  try { const d = await (await fetch("/api/map", { cache: "no-store" })).json(); mapData = d; mapRev = d.rev; }
+  catch (e) { /* try again on the next poll */ } finally { mapFetching = false; }
+}
+function ringPath(pts, from, to, proj, closeIt) {   // bins from..to (inclusive), wrapping round the lap
+  const n = pts.length; let d = "", pen = false;
+  for (let i = from; i <= to; i++) {
+    const p = pts[((i % n) + n) % n];
+    if (!p) { pen = false; continue; }
+    const [x, y] = proj(p[0], p[1]);
+    d += (pen ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1) + " "; pen = true;
+  }
+  return closeIt && pen ? d + "Z" : d;
+}
+function zonePath(ranges, pts, bin, proj) {
+  return (ranges || []).map(([a, b]) => {
+    const i0 = Math.floor(a / bin), i1 = Math.ceil((b < a ? b + mapData.length_m : b) / bin);
+    return ringPath(pts, i0, Math.min(i1, i0 + pts.length), proj, false);
+  }).join(" ");
+}
+function renderMap(s) {
+  const m = s.map, box = $("#mapbox");
+  if (!m) { box.hidden = true; return; }
+  if (m.rev !== mapRev && !mapFetching) fetchMap();
+  const pts = mapData ? mapData.outline : [], known = pts.filter(Boolean);
+  if (!known.length && !m.cars.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const src = known.length >= 10 ? known : m.cars.map((c) => [c.x, c.z]);
+  const O = src.map((p) => orient(p[0], p[1]));
+  const minu = Math.min(...O.map((p) => p[0])), maxu = Math.max(...O.map((p) => p[0]));
+  const minv = Math.min(...O.map((p) => p[1])), maxv = Math.max(...O.map((p) => p[1]));
+  const W = 400, H = 270, pad = 20;
+  const sc = Math.min((W - 2 * pad) / Math.max(maxu - minu, 1), (H - 2 * pad) / Math.max(maxv - minv, 1));
+  const ox = (W - (maxu - minu) * sc) / 2, oy = (H - (maxv - minv) * sc) / 2;
+  const proj = (x, z) => { const [u, v] = orient(x, z); return [ox + (u - minu) * sc, oy + (maxv - v) * sc]; };
+
+  const n = pts.length, bin = mapData ? mapData.bin_m : 20;
+  const road = n >= 10 ? ringPath(pts, 0, n - 1, proj, !!(mapData && mapData.complete)) : "";
+  $("#mroad").setAttribute("d", road); $("#mmid").setAttribute("d", road);
+  $("#mdrs").setAttribute("d", n >= 10 ? zonePath(m.drs, pts, bin, proj) : "");
+  $("#myel").setAttribute("d", n >= 10 ? zonePath(m.yellow, pts, bin, proj) : "");
+  const sf = $("#msf");
+  if (n >= 10 && pts[0] && pts[1]) {                   // start / finish: a short bar across the road
+    const [x0, y0] = proj(pts[0][0], pts[0][1]), [x1, y1] = proj(pts[1][0], pts[1][1]);
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, nx = -dy / len * 8, ny = dx / len * 8;
+    sf.setAttribute("x1", (x0 - nx).toFixed(1)); sf.setAttribute("y1", (y0 - ny).toFixed(1));
+    sf.setAttribute("x2", (x0 + nx).toFixed(1)); sf.setAttribute("y2", (y0 + ny).toFixed(1));
+    sf.setAttribute("visibility", "visible");
+  } else sf.setAttribute("visibility", "hidden");
+
+  const myPos = (m.cars.find((c) => c.you) || {}).pos, label = new Map();
+  for (const r of lastRows) if (!r.you && myPos && Math.abs(r.pos - myPos) === 1)
+    label.set(r.idx, { t: String(r.name).slice(0, 3).toUpperCase(), ahead: r.pos < myPos });
+  const seen = new Set(), layer = $("#mcars");
+  for (const c of m.cars) {
+    seen.add(c.idx);
+    let d = mapDots.get(c.idx);
+    if (!d) {
+      const g = document.createElementNS(SVGNS, "g"); g.setAttribute("class", "dot");
+      const ci = document.createElementNS(SVGNS, "circle"), tx = document.createElementNS(SVGNS, "text");
+      tx.setAttribute("x", 8); tx.setAttribute("y", 15); g.append(ci, tx);
+      layer.appendChild(g); d = { g, ci, tx }; mapDots.set(c.idx, d);
+    }
+    const [x, y] = proj(c.x, c.z), near = label.has(c.idx);
+    d.g.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+    d.g.setAttribute("class", "dot" + (c.you ? " me" : near ? " near" : "") + (c.pit ? " pit" : ""));
+    d.ci.setAttribute("r", c.you ? 6.5 : near ? 5 : 4);
+    d.tx.textContent = near ? label.get(c.idx).t : "";
+    d.tx.setAttribute("y", near && label.get(c.idx).ahead ? -8 : 15);     // ahead: above the dot, behind: below
+    if (c.you) layer.appendChild(d.g);                  // keep you on top
+  }
+  for (const [k, d] of mapDots) if (!seen.has(k)) { d.g.remove(); mapDots.delete(k); }
+  const pct = Math.round((m.coverage || 0) * 100);
+  $("#mapstat").textContent = mapData && mapData.complete ? "" : "Learning the track: " + pct + "%";
+}
+$("#mapturn").addEventListener("click", () => { mapView.rot = (mapView.rot + 1) % 4; saveView(); if (lastState) renderMap(lastState); });
+$("#mapflip").addEventListener("click", () => { mapView.mirror = !mapView.mirror; saveView(); if (lastState) renderMap(lastState); });
+
+function renderSpark(history) {
+  const pts = (history || []).filter((h) => h.gap_s != null).slice(-20);
+  const box = $("#spark");
+  if (pts.length < 2) { box.innerHTML = ""; return; }
+  const W = 300, H = 54, max = Math.max(...pts.map((p) => p.gap_s), 1), min = 0;
+  const x = (i) => (i / (pts.length - 1)) * W, y = (v) => H - 4 - ((v - min) / (max - min)) * (H - 8);
+  const path = pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.gap_s).toFixed(1)).join(" ");
+  const last = pts[pts.length - 1].gap_s, first = pts[0].gap_s;
+  const colour = last < first - 0.2 ? "var(--amber)" : last > first + 0.2 ? "var(--green)" : "var(--dim)";
+  box.innerHTML = '<div class="cap"><span>Gap to the car behind, each engineer check</span><b style="color:' + colour + '">' +
+    last.toFixed(2) + ' s</b></div>' +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Gap behind over time">' +
+    '<line x1="0" x2="' + W + '" y1="' + y(1).toFixed(1) + '" y2="' + y(1).toFixed(1) +
+    '" stroke="var(--line)" stroke-dasharray="3 4"/>' +
+    '<path d="' + path + '" fill="none" stroke="' + colour + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+
+function renderYou(s) {
+  const y = s.you; if (!y) return;
+  $("#pos").textContent = "P" + y.pos;
+  $("#of").textContent = s.field ? "of " + s.field : "";
+  $("#who").textContent = y.name;
+  $("#last").textContent = fmtLap(y.last_lap_ms);
+  $("#best").textContent = fmtLap(y.best_lap_ms);
+  const pills = [];
+  if (y.penalties_s) pills.push('<span class="pill warn">+' + y.penalties_s + ' s penalty</span>');
+  if (y.warnings) pills.push('<span class="pill warn">' + y.warnings + ' warning' + (y.warnings > 1 ? "s" : "") + '</span>');
+  if (y.pit) pills.push('<span class="pill">In the pits</span>');
+  if (y.drs_open) pills.push('<span class="pill good">DRS open</span>');
+  else if (y.drs_available) pills.push('<span class="pill good">DRS available</span>');
+  $("#pills").innerHTML = pills.join("");
+
+  const w = y.wear;
+  for (const k of ["fl", "fr", "rl", "rr"]) {
+    const el = document.querySelector(".wheel." + k), v = w ? w[k] : 0;
+    el.querySelector("b").textContent = w ? Math.round(v) : "-";
+    const f = el.querySelector(".fill"); f.style.height = Math.min(100, v) + "%"; f.style.background = wearColor(v);
+    f.style.opacity = ".75";
+  }
+  $("#wearavg").innerHTML = (w ? Math.round(w.avg) : "-") + "<small>% worn</small>";
+  $("#compound").innerHTML = y.compound ? '<i class="' + esc(y.compound) + '"></i>' + esc(y.compound) +
+    (y.tyre_age != null ? " · " + y.tyre_age + (y.tyre_age === 1 ? " lap" : " laps") : "") : "";
+  $("#worst").textContent = w ? "Most worn: " + w.worst : "";
+
+  $("#speed").innerHTML = (y.speed ?? 0) + "<small>km/h</small>";
+  $("#thr").style.height = Math.round((y.throttle || 0) * 100) + "%";
+  $("#brk").style.height = Math.round((y.brake || 0) * 100) + "%";
+  $("#gear").textContent = y.gear == null ? "N" : y.gear < 0 ? "R" : y.gear === 0 ? "N" : y.gear;
+  $("#fuel").textContent = y.fuel_kg == null ? "-" : y.fuel_kg.toFixed(1) + " kg · " + y.fuel_laps.toFixed(1) + " laps";
+  $("#top").textContent = y.top_speed ? y.top_speed + " km/h" : "-";
+  $("#ers").textContent = y.ers_pct == null ? "-" : Math.round(y.ers_pct) + "%";
+  $("#ersbar").style.width = (y.ers_pct || 0) + "%";
+  $("#drs").textContent = y.drs_open ? "Open" : y.drs_available ? "Available" : "Closed";
+}
+
+let voiceOn = false, hosted = false;
+function speakText(text) {
+  try {
+    if (!voiceOn || !window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(nice(text));
+    u.lang = "en-GB"; speechSynthesis.speak(u);
+  } catch (e) { /* speech is a bonus; never break the page */ }
+}
+function renderFeed(items) {
+  const ul = $("#feed");
+  for (const it of items) {
+    if (it.speak && !firstFeed) speakText(it.text);
+    const li = document.createElement("li");
+    li.className = it.kind + (firstFeed ? "" : " new");
+    li.innerHTML = esc(nice(it.text)) + (it.lap ? '<span class="lap">Lap ' + it.lap + "</span>" : "");
+    ul.prepend(li);
+    lastFeed = Math.max(lastFeed, it.id);
+  }
+  while (ul.children.length > 80) ul.lastChild.remove();
+  firstFeed = false;
+}
+
+function render(s) {
+  const live = !!s.connected;
+  const bx = s.box, bar = $("#boxbar");
+  bar.hidden = !bx;
+  if (bx) {
+    bar.className = "boxbar l" + bx.level;
+    $("#boxlabel").textContent = bx.level === 2 ? "Box this lap" : "Plan your stop";
+    $("#boxtext").textContent = nice(bx.text.replace(/^Box, box\. /, "").replace(/ Box this lap\.$/, "").replace(/^Tyres are starting to go\. /, ""));
+  }
+  document.body.classList.toggle("live", live);
+  document.body.classList.toggle("empty", !s.session);
+  $("#linktxt").textContent = !s.session ? "Waiting for telemetry" : live ? "Live" : "No data for " + Math.round(s.age_s) + " s";
+  if (s.feed_last != null && s.feed_last < lastFeed) { lastFeed = 0; $("#feed").innerHTML = ""; }
+  if (s.feed) renderFeed(s.feed);
+  if (!s.session) return;
+  const x = s.session;
+  $("#track").textContent = x.track || "F1 25 Pit Wall";
+  $("#sessbox").innerHTML = "<b>" + esc(x.type) + "</b>" +
+    (x.race && x.total_laps ? " · Lap <b>" + x.lap + "</b> of " + x.total_laps : x.lap ? " · Lap <b>" + x.lap + "</b>" : "");
+  $("#sess").textContent = x.weather + ", air " + x.air_c + "° track " + x.track_c + "°";
+  document.body.dataset.flag = s.flag.level;
+  $("#flag").textContent = s.flag.label;
+  document.title = document.body.dataset.game === "gt7" ? "GT7 Pit Wall" : ((bx && bx.level === 2 ? "BOX · " : "") + (s.you ? "P" + s.you.pos + " · " : "") + (x.lap ? "Lap " + x.lap + " · " : "") + "F1 25 Pit Wall");
+  renderLadder(s); renderYou(s); renderSpark(s.history);
+  lastState = s; renderMap(s);
+  const e = s.engineer;
+  $("#engstatus").textContent = !e ? "" : e.paused ? "Engineer is quiet: " + e.paused + "." :
+    e.summary ? "Last check: " + e.summary.replace(/ \| /g, "  ·  ") : "First check in a few seconds.";
+}
+
+async function tick() {
+  try {
+    const r = await fetch("/api/state?since=" + lastFeed, { cache: "no-store" });
+    if (r.status === 401) { location.href = "/"; return; }
+    render(await r.json());
+  } catch (e) {
+    document.body.classList.remove("live"); $("#linktxt").textContent = "Program not running";
+  } finally { setTimeout(tick, hosted ? 500 : 250); }
+}
+
+async function ask(q) {
+  q = q.trim(); if (!q) return;
+  try {
+    await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ q }) });
+  } catch (e) { renderFeed([{ id: 0, kind: "flag", text: "Could not reach the program.", lap: 0 }]); }
+}
+$("#askform").addEventListener("submit", (e) => { e.preventDefault(); const i = $("#q"); ask(i.value); i.value = ""; });
+$("#chips").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); });
+fetch("/api/me", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((me) => {
+  if (!me) return;
+  hosted = true; document.body.classList.add("hosted");
+  $("#acct").hidden = false; $("#acctname").textContent = me.name;
+  try { if (localStorage.getItem("pitwall.voice") === "1") setVoice(true); } catch (e) {}
+}).catch(() => {});
+function setVoice(on) {
+  voiceOn = on && !!window.speechSynthesis;
+  $("#voice").textContent = voiceOn ? "Voice on" : "Voice off"; $("#voice").setAttribute("aria-pressed", voiceOn);
+  try { localStorage.setItem("pitwall.voice", voiceOn ? "1" : "0"); } catch (e) {}
+  if (voiceOn) speakText("Engineer on the radio.");     // also satisfies browsers that need a click before speaking
+  else try { speechSynthesis.cancel(); } catch (e) {}
+}
+$("#voice").addEventListener("click", () => setVoice(!voiceOn));
+$("#signout").addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); location.href = "/";
+});
+/* ---- full field table ---- */
+let fvOpen = false, fvTimer = null, fvFocus = null;
+const fmtInt = (g) => g == null ? "" : "+" + (g < 100 ? g.toFixed(3) : g.toFixed(1));
+function renderField(d) {
+  const body = $("#fvbody");
+  if (!d.ready) { body.innerHTML = ""; $("#fvnote").textContent = "Waiting for telemetry."; $("#fvsub").textContent = ""; return; }
+  $("#fvsub").textContent = (d.total_laps ? "Lap " + d.lap + " of " + d.total_laps : d.lap ? "Lap " + d.lap : "");
+  const html = [];
+  for (const r of d.rows) {
+    const tc = TEAM[r.team] || "#556";
+    const lead = r.pos === 1 ? "Leader" : r.laps_down > 0 ? "+" + r.laps_down + (r.laps_down === 1 ? " lap" : " laps")
+                                                         : fmtInt(r.leader_s);
+    const close = !r.you && r.interval_s != null && r.interval_s < 1;
+    html.push('<tr class="' + (r.you ? "me" : "") + '">' +
+      '<td class="c-pos">' + Number(r.pos) + '</td>' +
+      '<td class="c-name" style="--tc:' + tc + '">' + esc(r.name) + (r.pit ? '<span class="tag">PIT</span>' : "") +
+        (r.penalty_s > 0 ? '<span class="tag pen">+' + Number(r.penalty_s) + 's</span>' : "") + '</td>' +
+      '<td class="c-tyre"><span class="tyre">' + (r.compound ? '<i class="' + esc(r.compound) + '"></i>' + (r.tyre_age != null ? Number(r.tyre_age) + "L" : "") : "") + '</span></td>' +
+      '<td class="c-pits">' + Number(r.pit_stops) + '</td>' +
+      '<td class="num' + (close ? " close" : "") + '">' + fmtInt(r.interval_s) + '</td>' +
+      '<td class="num c-leader' + (r.laps_down > 0 ? " lapped" : "") + '">' + esc(lead) + '</td>' +
+      '<td class="num">' + (r.you ? "you" : gapText(r.to_you_s)) + '</td>' +
+      '<td class="num c-last">' + fmtLap(r.last_lap_ms) + '</td></tr>');
+  }
+  for (const o of d.out) {
+    html.push('<tr class="out"><td class="c-pos">' + esc(o.label) + '</td><td class="c-name" style="--tc:' + (TEAM[o.team] || "#556") +
+      '">' + esc(o.name) + '</td><td class="c-tyre"></td><td class="c-pits"></td><td></td><td class="c-leader"></td><td></td><td class="c-last"></td></tr>');
+  }
+  body.innerHTML = html.join("");
+  $("#fvnote").textContent = d.race ? "Interval is the gap to the car ahead. You is the gap to your car: minus means ahead of you."
+                                    : "Gaps are only available in races and sprints.";
+}
+async function pollField() {
+  if (!fvOpen) return;
+  try {
+    const r = await fetch("/api/standings", { cache: "no-store" });
+    if (r.status === 401) { location.href = "/"; return; }
+    if (fvOpen) renderField(await r.json());
+  } catch (e) { $("#fvnote").textContent = "Lost contact with the program."; }
+  finally { if (fvOpen) fvTimer = setTimeout(pollField, hosted ? 1000 : 500); }
+}
+function openField() {
+  if (fvOpen) return;
+  fvOpen = true; fvFocus = document.activeElement;
+  $("#fv").hidden = false; document.body.classList.add("fv-open"); $("#fvclose").focus();
+  pollField();
+}
+function closeField() {
+  fvOpen = false; clearTimeout(fvTimer);
+  $("#fv").hidden = true; document.body.classList.remove("fv-open");
+  if (fvFocus && fvFocus.focus) fvFocus.focus();
+}
+$("#ladwrap").addEventListener("click", openField);
+$("#ladwrap").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openField(); } });
+$("#openfield").addEventListener("click", openField);
+$("#fvclose").addEventListener("click", closeField);
+$("#fv").addEventListener("click", (e) => { if (e.target === $("#fv")) closeField(); });
+document.addEventListener("keydown", (e) => {
+  if (!fvOpen) return;
+  if (e.key === "Escape") { closeField(); return; }
+  if (e.key === "Tab") {                      // keep focus inside the dialog: close button <-> table
+    const items = [$("#fvclose"), document.querySelector(".fv-scroll")];
+    const i = items.indexOf(document.activeElement);
+    e.preventDefault();
+    items[(i + (e.shiftKey ? items.length - 1 : 1)) % items.length].focus();
+  }
+});
+/* ---- tabs (Stage 16): the live page keeps polling while Learn or Techniques is open ---- */
+(function () {
+  const names = ["live", "learn", "techniques"];
+  function setTab(name, push) {
+    if (!names.includes(name)) name = "live";
+    document.body.dataset.tab = name;
+    document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+    if (push) { try { history.replaceState(null, "", name === "live" ? location.pathname + location.search : "#" + name); } catch (e) {} }
+  }
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => { setTab(b.dataset.tab, true); window.scrollTo(0, 0); }));
+  document.querySelector(".tabs").addEventListener("keydown", (e) => {
+    const i = names.indexOf(document.body.dataset.tab);
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const n = names[(i + (e.key === "ArrowRight" ? 1 : names.length - 1)) % names.length];
+      setTab(n, true); document.getElementById("tab-" + n).focus();
+    }
+  });
+  document.querySelectorAll(".jump a").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault(); const t = document.getElementById(a.getAttribute("href").slice(1));
+    if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  setTab(location.hash.slice(1), false);
+  window.addEventListener("hashchange", () => setTab(location.hash.slice(1), false));
+})();
+
+/* ---- Live tab, second click: F1 25 <-> GT7 (Stage 18) ---- */
+(function () {
+  const live = document.getElementById("tab-live");
+  const badge = document.getElementById("gamebadge");
+  let timer = null;
+  const fmt = (ms) => { if (!ms || ms <= 0) return "-:--.---"; const m = Math.floor(ms / 60000);
+    return m + ":" + ((ms % 60000) / 1000).toFixed(3).padStart(6, "0"); };
+  const tcls = (t) => t <= 0 ? "" : t < 60 ? "cold" : t < 95 ? "ok" : t < 105 ? "warm" : "hot";
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+  let seenG = "";
+  async function poll() {
+    timer = null;
+    if (document.body.dataset.game !== "gt7" || document.body.dataset.tab !== "live") return;
+    let s = null;
+    try { const r = await fetch("/api/gt7", { cache: "no-store" }); if (r.ok) s = await r.json(); } catch (e) { s = null; }
+    const on = !!(s && s.enabled);
+    document.getElementById("gtoff").hidden = on; document.getElementById("gton").hidden = !on;
+    if (on) {
+      document.getElementById("glink").classList.toggle("on", s.connected);
+      set("glinktxt", s.connected ? (s.paused ? "Paused" : "Connected to GT7") : "Waiting for the PlayStation");
+      set("gspd", s.speed_kph); set("grpm", s.rpm); set("ggear", s.gear === 0 ? "N" : s.gear);
+      document.getElementById("gthr").style.width = Math.round(s.throttle * 100) + "%";
+      document.getElementById("gbrk").style.width = Math.round(s.brake * 100) + "%";
+      set("glap", s.lap > 0 ? (s.total_laps > 0 ? s.lap + " / " + s.total_laps : s.lap) : "-");
+      set("glast", fmt(s.last_ms)); set("gbest", fmt(s.best_ms));
+      set("gfuel", s.fuel_capacity > 0 ? s.fuel.toFixed(1) : "-");
+      set("gfpl", s.fuel_per_lap ? s.fuel_per_lap.toFixed(1) : "-");
+      set("gfll", s.fuel_laps_left != null ? s.fuel_laps_left.toFixed(1) : "-");
+      s.tyres.forEach((t, i) => { const el = document.getElementById("gt" + i); el.className = "gtyre " + tcls(t);
+        el.lastChild.textContent = t > 0 ? t : "-"; });
+      document.getElementById("glaps").innerHTML = s.laps.length ? s.laps.slice().reverse().map((l) =>
+        '<li class="' + (l.ms === s.best_ms ? "best" : "") + '"><span>Lap ' + l.lap + "</span><b>" + fmt(l.ms) + "</b></li>").join("")
+        : '<li class="dim">No laps yet</li>';
+      const sig = JSON.stringify(s.messages);
+      if (sig !== seenG && s.messages.length) { seenG = sig;
+        document.getElementById("gfeed").innerHTML = s.messages.slice().reverse().map((m) =>
+          '<li class="' + esc(m.kind) + '">' + esc(m.text) + "</li>").join(""); }
+    }
+    timer = setTimeout(poll, on ? 250 : 2000);
+  }
+  function setGame(g, save) {
+    g = g === "gt7" ? "gt7" : "f1";
+    document.body.dataset.game = g;
+    badge.textContent = g === "gt7" ? "GT7" : "F1 25";
+    document.title = g === "gt7" ? "GT7 Pit Wall" : "F1 25 Pit Wall";
+    live.title = "Click again to switch to " + (g === "gt7" ? "F1 25" : "GT7");
+    if (save) { try { localStorage.setItem("pitwall.game", g); } catch (e) {} }
+    if (!timer) poll();
+  }
+  live.addEventListener("click", () => {      // capture phase: runs before the tab switch above
+    if (document.body.dataset.tab === "live") setGame(document.body.dataset.game === "gt7" ? "f1" : "gt7", true);
+    else setTimeout(() => { if (!timer) poll(); }, 0);
+  }, true);
+  /* auto switch: follow whichever game starts sending data. Only a change triggers it,
+     so a manual click on the Live tab stays in place until the other game starts. */
+  let prevF1 = false, prevGt = false;
+  async function watch() {
+    let gtOn = false;
+    try { const r = await fetch("/api/gt7", { cache: "no-store" });
+      if (r.ok) { const s = await r.json(); gtOn = !!(s.enabled && s.connected); } } catch (e) { gtOn = false; }
+    const f1On = document.body.classList.contains("live");
+    if (gtOn && !prevGt && !f1On) setGame("gt7", true);
+    else if (f1On && !prevF1 && !gtOn) setGame("f1", true);
+    prevF1 = f1On; prevGt = gtOn;
+    setTimeout(watch, 2000);
+  }
+  setTimeout(watch, 1500);
+  let saved = "f1"; try { saved = localStorage.getItem("pitwall.game") || "f1"; } catch (e) {}
+  setGame(saved, false);
+  window.addEventListener("hashchange", () => { if (!timer) poll(); });
+})();
+
+tick();
+</script>
+</body>
+</html>

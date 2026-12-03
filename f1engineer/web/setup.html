@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up - F1 25 Pit Wall</title>
+<style>
+:root { --floor:#171d26; --well:#10151c; --line:#2a3442; --text:#e8edf3; --dim:#8795a8; --green:#35d07f; --amber:#ffb224; --red:#ff5a4f; --blue:#5aa9ff;
+  --font:"Bahnschrift","Roboto Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--floor); color:var(--text); font-family:var(--font); font-variation-settings:"wdth" 85; font-size:17px; line-height:1.4; -webkit-font-smoothing:antialiased; }
+button,input { font:inherit; color:inherit; font-variation-settings:inherit; }
+:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+a { color:var(--blue); }
+.bar { display:flex; align-items:center; gap:18px; padding:16px 28px; border-top:4px solid var(--green); border-bottom:1px solid var(--line); }
+.brand { font-size:22px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; font-variation-settings:"wdth" 75; }
+.brand b { color:var(--green); }
+.spacer { flex:1; }
+.wrap { max-width:960px; margin:0 auto; padding:36px 28px 60px; }
+h1 { font-size:44px; line-height:1.05; margin:0 0 12px; font-variation-settings:"wdth" 75; }
+h2 { font-size:22px; margin:0 0 10px; font-variation-settings:"wdth" 75; }
+.lead { color:var(--dim); font-size:20px; max-width:44ch; margin:0 0 28px; }
+.dim { color:var(--dim); }
+.card { background:var(--well); border:1px solid var(--line); border-radius:8px; padding:22px; }
+.btn { display:inline-block; background:var(--blue); color:#06101c; border:0; border-radius:6px; padding:11px 20px; font-weight:700; cursor:pointer; text-decoration:none; }
+.btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+.btn:disabled { opacity:.5; cursor:default; }
+input[type=text], input[type=password] { width:100%; background:var(--floor); border:1px solid var(--line); border-radius:6px; padding:11px 14px; margin:6px 0 14px; }
+label { color:var(--dim); font-size:15px; }
+.err { color:var(--red); min-height:1.4em; margin:6px 0 0; }
+code, .key { background:var(--floor); border:1px solid var(--line); border-radius:4px; padding:2px 8px; word-break:break-all; font-family:ui-monospace,Consolas,monospace; font-size:14px; }
+.key { display:block; padding:10px 12px; margin:10px 0; user-select:all; }
+ol.steps { counter-reset:s; list-style:none; padding:0; margin:0; }
+ol.steps > li { counter-increment:s; position:relative; padding:0 0 22px 52px; }
+ol.steps > li::before { content:counter(s); position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:var(--floor); border:1px solid var(--line); display:grid; place-items:center; font-weight:700; color:var(--green); }
+@media (max-width:640px) { .bar { padding:14px 16px; } .wrap { padding:24px 16px 48px; } h1 { font-size:34px; } }
+
+[hidden] { display:none !important; }
+.set { margin:8px 0 0; padding:0; list-style:none; color:var(--dim); }
+.set li { padding:3px 0; } .set b { color:var(--text); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="bar"><div class="brand">F1 25 <b>Pit Wall</b></div><div class="spacer"></div>
+  <span class="dim" id="who"></span><a class="btn ghost" href="/">Dashboard</a><button class="btn ghost" id="out" type="button">Sign out</button></div>
+<main class="wrap">
+  <h1>Connect your PS5</h1>
+  <p class="lead">Three steps. Do them once; after that you just start the uploader before you race.</p>
+  <ol class="steps">
+    <li><h2>Download your uploader</h2>
+      <p class="dim">A small folder with your private key already inside. Unzip it anywhere on the Windows PC. It needs <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a> installed (tick "Add python.exe to PATH").</p>
+      <a class="btn" href="/api/uploader.zip" download>Download uploader</a></li>
+    <li><h2>Start it, then set the PS5</h2>
+      <p class="dim">Double-click <code>start.bat</code> and leave the black window open. It prints this PC's IP address. In F1 25 go to Settings, Telemetry Settings:</p>
+      <ul class="set"><li><b>UDP Telemetry</b> On</li><li><b>UDP Broadcast Mode</b> Off</li><li><b>UDP IP Address</b> the PC's IP from the black window</li>
+        <li><b>UDP Port</b> 20777</li><li><b>UDP Send Rate</b> 20 Hz is plenty</li><li><b>UDP Format</b> 2025</li></ul></li>
+    <li><h2>Open the dashboard and drive</h2>
+      <p class="dim">The dashboard lights up when data arrives. Switch on "Voice" there to hear the engineer.</p>
+      <a class="btn" href="/">Open dashboard</a></li>
+  </ol>
+  <div class="card">
+    <h2>Your sign-in key</h2>
+    <p class="dim">Needed to sign in on another device. Do not share it. (The uploader has a different key that cannot sign in.)</p>
+    <button class="btn ghost" id="show" type="button">Show my key</button>
+    <span class="key" id="key" hidden></span>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+fetch("/api/me").then((r) => r.json()).then((d) => { $("#who").textContent = d.name; });
+$("#show").onclick = async () => {
+  const d = await (await fetch("/api/account")).json();
+  $("#key").textContent = d.key; $("#key").hidden = false; $("#show").hidden = true;
+};
+$("#out").onclick = async () => { await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); location.href = "/"; };
+</script>
+</body>
+</html>

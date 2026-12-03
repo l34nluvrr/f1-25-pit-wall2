@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 25 Pit Wall</title>
+<style>
+:root { --floor:#171d26; --well:#10151c; --line:#2a3442; --text:#e8edf3; --dim:#8795a8; --green:#35d07f; --amber:#ffb224; --red:#ff5a4f; --blue:#5aa9ff;
+  --font:"Bahnschrift","Roboto Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--floor); color:var(--text); font-family:var(--font); font-variation-settings:"wdth" 85; font-size:17px; line-height:1.4; -webkit-font-smoothing:antialiased; }
+button,input { font:inherit; color:inherit; font-variation-settings:inherit; }
+:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+a { color:var(--blue); }
+.bar { display:flex; align-items:center; gap:18px; padding:16px 28px; border-top:4px solid var(--green); border-bottom:1px solid var(--line); }
+.brand { font-size:22px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; font-variation-settings:"wdth" 75; }
+.brand b { color:var(--green); }
+.spacer { flex:1; }
+.wrap { max-width:960px; margin:0 auto; padding:36px 28px 60px; }
+h1 { font-size:44px; line-height:1.05; margin:0 0 12px; font-variation-settings:"wdth" 75; }
+h2 { font-size:22px; margin:0 0 10px; font-variation-settings:"wdth" 75; }
+.lead { color:var(--dim); font-size:20px; max-width:44ch; margin:0 0 28px; }
+.dim { color:var(--dim); }
+.card { background:var(--well); border:1px solid var(--line); border-radius:8px; padding:22px; }
+.btn { display:inline-block; background:var(--blue); color:#06101c; border:0; border-radius:6px; padding:11px 20px; font-weight:700; cursor:pointer; text-decoration:none; }
+.btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+.btn:disabled { opacity:.5; cursor:default; }
+input[type=text], input[type=password] { width:100%; background:var(--floor); border:1px solid var(--line); border-radius:6px; padding:11px 14px; margin:6px 0 14px; }
+label { color:var(--dim); font-size:15px; }
+.err { color:var(--red); min-height:1.4em; margin:6px 0 0; }
+code, .key { background:var(--floor); border:1px solid var(--line); border-radius:4px; padding:2px 8px; word-break:break-all; font-family:ui-monospace,Consolas,monospace; font-size:14px; }
+.key { display:block; padding:10px 12px; margin:10px 0; user-select:all; }
+ol.steps { counter-reset:s; list-style:none; padding:0; margin:0; }
+ol.steps > li { counter-increment:s; position:relative; padding:0 0 22px 52px; }
+ol.steps > li::before { content:counter(s); position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:var(--floor); border:1px solid var(--line); display:grid; place-items:center; font-weight:700; color:var(--green); }
+@media (max-width:640px) { .bar { padding:14px 16px; } .wrap { padding:24px 16px 48px; } h1 { font-size:34px; } }
+
+.grid { display:grid; grid-template-columns:1.1fr 1fr; gap:40px; align-items:start; }
+.tabs { display:flex; gap:6px; margin-bottom:18px; }
+.tabs button { flex:1; background:transparent; border:1px solid var(--line); border-radius:6px; padding:9px; cursor:pointer; color:var(--dim); }
+.tabs button[aria-selected=true] { color:var(--text); border-color:var(--blue); }
+.feat { list-style:none; padding:0; margin:0 0 24px; color:var(--dim); }
+.feat li { padding:6px 0 6px 22px; position:relative; }
+.feat li::before { content:""; position:absolute; left:2px; top:15px; width:8px; height:8px; border-radius:50%; background:var(--green); }
+[hidden] { display:none !important; }
+@media (max-width:800px) { .grid { grid-template-columns:1fr; gap:24px; } }
+</style>
+</head>
+<body>
+<div class="bar"><div class="brand">F1 25 <b>Pit Wall</b></div></div>
+<main class="wrap grid">
+  <section>
+    <h1>Your race engineer, in a browser.</h1>
+    <p class="lead">Live gaps, tyres, fuel and a track map from your F1 25 telemetry, with an engineer who talks to you.</p>
+    <ul class="feat">
+      <li>Gap ladder, tyre wear, fuel, DRS and battery at a glance</li>
+      <li>The engineer calls out threats, incidents and fastest laps</li>
+      <li>A track map that learns every circuit as you drive</li>
+      <li>Ask by typing: "gap behind", "tyres", "fuel"</li>
+    </ul>
+    <p class="dim">You need F1 25 on PS5 and a Windows PC on the same Wi-Fi to forward the telemetry. It takes about two minutes to set up.</p>
+  </section>
+  <section class="card" aria-labelledby="t">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-new" aria-selected="true">Create account</button>
+      <button role="tab" id="tab-in" aria-selected="false">Sign in</button>
+    </div>
+    <form id="new">
+      <h2 id="t">Pick a driver name</h2>
+      <label for="name">2-20 letters, numbers, spaces, - or _</label>
+      <input type="text" id="name" maxlength="20" autocomplete="nickname" required>
+      <button class="btn" type="submit">Create account</button>
+      <p class="err" id="err-new" role="alert"></p>
+    </form>
+    <div id="made" hidden>
+      <h2>Save your sign-in key</h2>
+      <p class="dim">This is your account. There is no password and no reset, so keep it somewhere safe. You need it to sign in on another device.</p>
+      <span class="key" id="key"></span>
+      <button class="btn ghost" id="copy" type="button">Copy key</button>
+      <p><a class="btn" href="/setup">I saved it - continue</a></p>
+    </div>
+    <form id="in" hidden>
+      <h2>Sign in with your key</h2>
+      <label for="k">The key you saved when you created the account</label>
+      <input type="password" id="k" autocomplete="current-password" required>
+      <button class="btn" type="submit">Sign in</button>
+      <p class="err" id="err-in" role="alert"></p>
+    </form>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+function tab(which) {
+  const isNew = which === "new";
+  $("#tab-new").setAttribute("aria-selected", isNew); $("#tab-in").setAttribute("aria-selected", !isNew);
+  $("#new").hidden = !isNew || !$("#made").hidden; $("#in").hidden = isNew;
+  if (!isNew) $("#made").hidden = true;
+}
+$("#tab-new").onclick = () => tab("new"); $("#tab-in").onclick = () => tab("in");
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(d.error || "Something went wrong (" + r.status + ")");
+  return d;
+}
+$("#new").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#err-new").textContent = "";
+  try {
+    const d = await post("/api/signup", { name: $("#name").value.trim() });
+    $("#key").textContent = d.key; $("#new").hidden = true; $("#made").hidden = false;
+  } catch (err) { $("#err-new").textContent = err.message; }
+});
+$("#in").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#err-in").textContent = "";
+  try { await post("/api/login", { key: $("#k").value.trim() }); location.href = "/"; }
+  catch (err) { $("#err-in").textContent = err.message; }
+});
+$("#copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#key").textContent); $("#copy").textContent = "Copied"; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($("#key")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("#copy").textContent = "Selected - press Ctrl+C"; }
+};
+</script>
+</body>
+</html>
