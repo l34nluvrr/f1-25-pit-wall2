@@ -1,0 +1,16 @@
+# Render "Blueprint": tells Render how to run F1 25 Pit Wall. No build step, no packages to install.
+services:
+  - type: web
+    runtime: python
+    name: f1-25-pit-wall
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m f1engineer.hosted
+    healthCheckPath: /healthz
+    envVars:
+      - key: PITWALL_SECRET
+        generateValue: true          # Render makes a random secret once and keeps it
+      - key: PITWALL_TRUST_PROXY
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.7"
